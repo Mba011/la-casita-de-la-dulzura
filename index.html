@@ -37,7 +37,7 @@ footer{text-align:center;padding:28px;color:#8e727e}
 <label for="method">¿Cómo querés recibirlo?</label><select id="method"><option value="Retiro">Retiro</option><option value="Delivery">Delivery</option></select>
 <div id="addressWrap" hidden><label for="address">Dirección de entrega</label><input id="address" placeholder="Calle y número, barrio"></div>
 <label for="date">Fecha</label><input id="date" type="date" required>
-<label for="time">Horario preferido</label><input id="time" type="time" required>
+<label for="time">Horario preferido (de 10:00 a 20:00)</label><input id="time" type="time" min="10:00" max="20:00" required>
 <label for="notes">Aclaraciones (opcional)</label><textarea id="notes" placeholder="Dejanos un comentario..."></textarea>
 <p class="muted">Al tocar el botón se abrirá WhatsApp con tu pedido preparado. Revisalo y presioná Enviar para confirmarlo.</p>
 <button type="submit">Enviar pedido por WhatsApp</button>
