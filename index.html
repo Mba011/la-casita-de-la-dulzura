@@ -7,7 +7,9 @@
 <style>
 :root{--pink:#e98cae;--dark:#633b4b;--cream:#fff8f3;--soft:#ffe7ef}
 *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--cream);color:var(--dark)}
-header{text-align:center;padding:34px 16px;background:linear-gradient(135deg,#ffe4ed,#fff4e8)}
+header{text-align:center;padding:26px 16px;background:linear-gradient(135deg,#ffe4ed,#fff4e8)}
+header .logo{display:block;width:118px;height:118px;object-fit:contain;margin:0 auto 12px;border-radius:18px}
+.card img{width:100%;height:180px;object-fit:cover;border-radius:13px;margin-bottom:12px;background:#fff4e8}
 header h1{margin:0;font-family:Georgia,serif;font-size:clamp(30px,7vw,46px)}header p{margin:10px 0 0}
 main{max-width:1000px;margin:24px auto;padding:0 15px}.intro{text-align:center;margin:25px 0}
 h2{font-family:Georgia,serif;text-align:center}.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
@@ -22,7 +24,7 @@ footer{text-align:center;padding:28px;color:#8e727e}
 </style>
 </head>
 <body>
-<header><h1>La casita de la dulzura</h1><p>Un mimo dulce para cada momento ♡</p></header>
+<header><img class="logo" src="Logo.png." alt="Logo de La casita de la dulzura"><h1>La casita de la dulzura</h1><p>Un mimo dulce para cada momento ♡</p></header>
 <main>
 <section class="intro"><h2>Nuestros productos</h2><p>Elegí tus dulces favoritos y armá tu pedido.</p></section>
 <section class="products" id="products"></section>
@@ -45,22 +47,22 @@ footer{text-align:center;padding:28px;color:#8e727e}
 <footer>Hecho con cariño · La casita de la dulzura</footer>
 <script>
 const products=[
-{name:"Bizcochuelo por porción",price:1000},
-{name:"Bizcochuelo entero",price:8500},
-{name:"Budín de limón",price:4500},
-{name:"Budín de mandarina",price:2500},
+{name:"Bizcochuelo por porción",price:1000,image:"Bizcochuelo-Porcion.jpg"},
+{name:"Bizcochuelo entero",price:8500,image:"Bizcochuelo-Completo.jpg"},
+{name:"Budín de limón",price:4500,image:"Budin-Limon.jpg"},
+{name:"Budín de mandarina",price:2500,image:"Budin-mandarina.jpg"},
 {name:"Budín de chocolate",price:3000},
 {name:"Budín marmolado",price:2500},
 {name:"Budín de vainilla con chips de chocolate",price:2500},
 {name:"Budín navideño",price:2500},
-{name:"Ensalada de frutas",price:2500},
-{name:"Chocotorta",price:4000},
+{name:"Ensalada de frutas",price:2500,image:"Ensalda-Frutas.jpg"},
+{name:"Chocotorta",price:4000,image:"Chocotorta.jpg"},
 {name:"Chocooreo",price:4000}
 ];
 const cart={};
 const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(n);
 const productArea=document.getElementById("products");
-products.forEach((p,i)=>{const card=document.createElement("article");card.className="card";card.innerHTML='<h3>'+p.name+'</h3><div class="price">'+(p.price===null?"Precio a consultar":money(p.price))+'</div><button '+(p.price===null?'disabled':'')+'>'+(p.price===null?'Próximamente':'Agregar al carrito')+'</button>';if(p.price!==null)card.querySelector("button").onclick=()=>{cart[i]=(cart[i]||0)+1;renderCart()};productArea.appendChild(card)});
+products.forEach((p,i)=>{const card=document.createElement("article");card.className="card";card.innerHTML=(p.image?'<img src="'+p.image+'" alt="'+p.name+'" loading="lazy">':'')+'<h3>'+p.name+'</h3><div class="price">'+(p.price===null?"Precio a consultar":money(p.price))+'</div><button '+(p.price===null?'disabled':'')+'>'+(p.price===null?'Próximamente':'Agregar al carrito')+'</button>';if(p.price!==null)card.querySelector("button").onclick=()=>{cart[i]=(cart[i]||0)+1;renderCart()};productArea.appendChild(card)});
 function renderCart(){const el=document.getElementById("cart");el.innerHTML="";let total=0,count=0;Object.keys(cart).forEach(k=>{const p=products[k],q=cart[k];if(q<=0){delete cart[k];return}total+=p.price*q;count+=q;const row=document.createElement("div");row.className="cartrow";row.innerHTML='<span>'+p.name+'<br><small>'+money(p.price)+' c/u</small></span><span class="qty"><button type="button" aria-label="Quitar uno">−</button> '+q+' <button type="button" aria-label="Agregar uno">+</button></span>';const bs=row.querySelectorAll("button");bs[0].onclick=()=>{cart[k]--;renderCart()};bs[1].onclick=()=>{cart[k]++;renderCart()};el.appendChild(row)});if(!count)el.innerHTML='<p class="empty">Todavía no agregaste productos.</p>';document.getElementById("total").textContent="Total: "+money(total);const depositNotice=document.getElementById("depositNotice");if(count>=3){depositNotice.hidden=false;depositNotice.innerHTML='<strong>Seña del 40% requerida</strong><br>Los pedidos de 3 productos o más requieren una seña del 40%: '+money(Math.round(total*0.40))+'<br>Saldo restante: '+money(total-Math.round(total*0.40))+''}else{depositNotice.hidden=true;depositNotice.textContent=""}}
 document.getElementById("method").onchange=e=>{document.getElementById("addressWrap").hidden=e.target.value!=="Delivery";document.getElementById("address").required=e.target.value==="Delivery"};
 document.getElementById("orderForm").onsubmit=e=>{e.preventDefault();if(!Object.keys(cart).length){alert("Agregá al menos un producto al carrito.");return}const name=document.getElementById("name").value;const method=document.getElementById("method").value;const date=document.getElementById("date").value;const time=document.getElementById("time").value;const address=document.getElementById("address").value;const notes=document.getElementById("notes").value;let total=0;let itemCount=0;let lines=Object.keys(cart).map(k=>{const p=products[k],q=cart[k];total+=p.price*q;itemCount+=q;return '• '+p.name+' x'+q+' = '+money(p.price*q)});const deposit=itemCount>=3?Math.round(total*0.40):0;const depositText=deposit?'\\nSeña requerida (40%): '+money(deposit)+'\\nSaldo restante: '+money(total-deposit):'';const msg='¡Hola! Quiero hacer este pedido en La casita de la dulzura.\n\n'+lines.join('\n')+'\n\nTotal: '+money(total)+depositText+'\nNombre: '+name+'\nEntrega: '+method+(method==="Delivery"?'\nDirección: '+address:'')+'\nFecha: '+date+'\nHorario: '+time+(notes?'\nAclaraciones: '+notes:'');window.open('https://wa.me/5492645447489?text='+encodeURIComponent(msg),'_blank')};
