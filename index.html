@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La casita de la dulzura</title>
+<style>
+:root{--pink:#e98cae;--dark:#633b4b;--cream:#fff8f3;--soft:#ffe7ef}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--cream);color:var(--dark)}
+header{text-align:center;padding:34px 16px;background:linear-gradient(135deg,#ffe4ed,#fff4e8)}
+header h1{margin:0;font-family:Georgia,serif;font-size:clamp(30px,7vw,46px)}header p{margin:10px 0 0}
+main{max-width:1000px;margin:24px auto;padding:0 15px}.intro{text-align:center;margin:25px 0}
+h2{font-family:Georgia,serif;text-align:center}.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
+.card,.panel{background:white;border:1px solid #f4d5df;border-radius:18px;padding:17px;box-shadow:0 5px 16px #633b4b0d}
+.card h3{margin:0 0 8px}.price{font-weight:bold;color:#b84f79}.card button,button{border:0;border-radius:22px;background:var(--pink);color:white;padding:11px 17px;font-weight:bold;cursor:pointer}
+.card button{margin-top:12px}.card button:disabled{background:#c9b8be;cursor:not-allowed}
+.panel{margin-top:22px}.cartrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f5e5ea}
+.qty button{padding:5px 10px;margin:0 3px}.total{font-size:20px;font-weight:bold;text-align:right;margin:16px 0}
+label{display:block;font-weight:bold;margin:12px 0 5px}input,select,textarea{width:100%;padding:11px;border:1px solid #e7cbd5;border-radius:10px;background:#fff;font:inherit;color:var(--dark)}
+textarea{min-height:75px} .muted{color:#8e727e;font-size:13px}.empty{text-align:center;color:#8e727e}
+footer{text-align:center;padding:28px;color:#8e727e}
+</style>
+</head>
+<body>
+<header><h1>La casita de la dulzura</h1><p>Un mimo dulce para cada momento ♡</p></header>
+<main>
+<section class="intro"><h2>Nuestros productos</h2><p>Elegí tus dulces favoritos y armá tu pedido.</p></section>
+<section class="products" id="products"></section>
+<section class="panel">
+<h2>Tu carrito</h2><div id="cart"><p class="empty">Todavía no agregaste productos.</p></div>
+<div class="total" id="total">Total: $0</div>
+<h2>Datos del pedido</h2>
+<form id="orderForm">
+<label for="name">Tu nombre</label><input id="name" required placeholder="¿Cómo te llamás?">
+<label for="method">¿Cómo querés recibirlo?</label><select id="method"><option value="Retiro">Retiro</option><option value="Delivery">Delivery</option></select>
+<div id="addressWrap" hidden><label for="address">Dirección de entrega</label><input id="address" placeholder="Calle y número, barrio"></div>
+<label for="date">Fecha</label><input id="date" type="date" required>
+<label for="time">Horario preferido</label><input id="time" type="time" required>
+<label for="notes">Aclaraciones (opcional)</label><textarea id="notes" placeholder="Dejanos un comentario..."></textarea>
+<p class="muted">Al tocar el botón se abrirá WhatsApp con tu pedido preparado. Revisalo y presioná Enviar para confirmarlo.</p>
+<button type="submit">Enviar pedido por WhatsApp</button>
+</form>
+</section>
+</main>
+<footer>Hecho con cariño · La casita de la dulzura</footer>
+<script>
+const products=[
+{name:"Budín con chips de chocolate",price:3500},
+{name:"Budín clásico",price:null},
+{name:"Ensalada de frutas",price:2500},
+{name:"Chocotorta",price:4000},
+{name:"Chocooreo",price:4000},
+{name:"Bizcochuelo por dos porciones",price:2000},
+{name:"Bizcochuelo entero",price:8500}
+];
+const cart={};
+const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(n);
+const productArea=document.getElementById("products");
+products.forEach((p,i)=>{const card=document.createElement("article");card.className="card";card.innerHTML='<h3>'+p.name+'</h3><div class="price">'+(p.price===null?"Precio a consultar":money(p.price))+'</div><button '+(p.price===null?'disabled':'')+'>'+(p.price===null?'Próximamente':'Agregar al carrito')+'</button>';if(p.price!==null)card.querySelector("button").onclick=()=>{cart[i]=(cart[i]||0)+1;renderCart()};productArea.appendChild(card)});
+function renderCart(){const el=document.getElementById("cart");el.innerHTML="";let total=0,count=0;Object.keys(cart).forEach(k=>{const p=products[k],q=cart[k];if(q<=0){delete cart[k];return}total+=p.price*q;count+=q;const row=document.createElement("div");row.className="cartrow";row.innerHTML='<span>'+p.name+'<br><small>'+money(p.price)+' c/u</small></span><span class="qty"><button type="button" aria-label="Quitar uno">−</button> '+q+' <button type="button" aria-label="Agregar uno">+</button></span>';const bs=row.querySelectorAll("button");bs[0].onclick=()=>{cart[k]--;renderCart()};bs[1].onclick=()=>{cart[k]++;renderCart()};el.appendChild(row)});if(!count)el.innerHTML='<p class="empty">Todavía no agregaste productos.</p>';document.getElementById("total").textContent="Total: "+money(total)}
+document.getElementById("method").onchange=e=>{document.getElementById("addressWrap").hidden=e.target.value!=="Delivery";document.getElementById("address").required=e.target.value==="Delivery"};
+document.getElementById("orderForm").onsubmit=e=>{e.preventDefault();if(!Object.keys(cart).length){alert("Agregá al menos un producto al carrito.");return}const name=document.getElementById("name").value;const method=document.getElementById("method").value;const date=document.getElementById("date").value;const time=document.getElementById("time").value;const address=document.getElementById("address").value;const notes=document.getElementById("notes").value;let total=0;let lines=Object.keys(cart).map(k=>{const p=products[k],q=cart[k];total+=p.price*q;return '• '+p.name+' x'+q+' = '+money(p.price*q)});const msg='¡Hola! Quiero hacer este pedido en La casita de la dulzura.\n\n'+lines.join('\n')+'\n\nTotal: '+money(total)+'\nNombre: '+name+'\nEntrega: '+method+(method==="Delivery"?'\nDirección: '+address:'')+'\nFecha: '+date+'\nHorario: '+time+(notes?'\nAclaraciones: '+notes:'');window.open('https://wa.me/5492645447489?text='+encodeURIComponent(msg),'_blank')};
+</script>
+</body></html>
