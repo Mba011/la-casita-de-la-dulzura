@@ -170,15 +170,36 @@
       gap: 7px;
       margin: 9px 0;
     }
+    #ordersPanel .filters-grid > div {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
     #ordersPanel .filters-grid label {
       margin-bottom: 3px;
+      min-height: 26px;
+      display: flex;
+      align-items: flex-end;
       font-size: 11px;
+      line-height: 1.15;
     }
     #ordersPanel .filters-grid input,
     #ordersPanel .filters-grid select {
-      padding: 8px;
+      display: block;
+      width: 100%;
+      height: 38px;
+      min-height: 38px;
+      margin: 0;
+      padding: 0 8px;
+      border: 1px solid #d8c8bf;
       border-radius: 7px;
+      font-family: Arial, sans-serif;
       font-size: 13px;
+      line-height: normal;
+      box-sizing: border-box;
+    }
+    #ordersPanel .filters-grid select {
+      padding-right: 24px;
     }
     #ordersPanel .filter-actions { gap: 7px; }
     #ordersPanel .filter-actions button {
