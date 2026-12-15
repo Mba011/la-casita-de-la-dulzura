@@ -27,7 +27,7 @@ export async function onRequestPost({ request, env }) {
     if (coupon.max_uses !== null && Number(coupon.uses) >= Number(coupon.max_uses)) return Response.json({ error: "Ese cupón ya alcanzó su límite de usos." }, { status: 400 });
     if (subtotal < Number(coupon.min_total || 0)) return Response.json({ error: "El pedido mínimo para este cupón es $" + Number(coupon.min_total).toLocaleString("es-AR") + "." }, { status: 400 });
     const discount = coupon.type === "percent" ? Math.round(subtotal * Number(coupon.value) / 100) : Math.min(subtotal, Number(coupon.value));
-    return Response.json({ success: true, coupon: { code: coupon.code, type: coupon.type, value: Number(coupon.value), discount } });
+    return Response.json({ success: true, coupon: { code: coupon.code, type: coupon.type, value: Number(coupon.value), min_total: Number(coupon.min_total || 0), discount } });
   } catch {
     return Response.json({ error: "No se pudo validar el cupón." }, { status: 500 });
   }
