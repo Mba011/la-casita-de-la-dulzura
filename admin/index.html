@@ -148,7 +148,17 @@
       color: #76645c;
     }
 
-    .admin-topbar{display:flex;align-items:center;gap:12px;position:sticky;top:10px;z-index:20}
+    .admin-topbar{display:block;position:sticky;top:10px;z-index:20}
+    .topbar-main{display:flex;align-items:center;gap:12px}
+    .topbar-main .refresh{width:46px;min-width:46px;height:46px;margin:0;padding:0;font-size:21px}
+    .topbar-notifications{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0 60px}
+    .topbar-notifications button{width:auto;max-width:100%;margin:0;padding:10px 14px}
+    .topbar-notifications .message{margin:0;text-align:left}
+    #ordersMessage{margin:12px 0 0;text-align:left}
+    @media(max-width:560px){
+      .topbar-copy h1{font-size:18px}
+      .topbar-notifications{margin-left:0}
+    }
     .menu-toggle{width:48px;min-width:48px;height:46px;margin:0;padding:0;font-size:25px;background:#70594d}
     .topbar-copy{flex:1;min-width:0}
     .topbar-copy h1{margin:0;text-align:left;font-size:21px}
@@ -197,18 +207,18 @@
 
     <section id="dashboard" class="hidden">
       <div class="panel admin-topbar">
-        <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
-        <div class="topbar-copy">
-          <h1>Panel de administración 🍰</h1>
-          <p class="message">La casita de la dulzura</p>
+        <div class="topbar-main">
+          <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+          <div class="topbar-copy">
+            <h1>Panel de administración 🍰</h1>
+            <p class="message">La casita de la dulzura</p>
+          </div>
+          <button class="refresh" id="refreshButton" aria-label="Actualizar datos">↻</button>
         </div>
-        <button class="refresh" id="refreshButton" style="width:auto;margin:0;padding:11px 13px">↻</button>
-        <button id="enableNotifications">
-  🔔 Activar notificaciones
-</button>
-
-<p class="message" id="pushMessage"></p>
-
+        <div class="topbar-notifications">
+          <button id="enableNotifications">🔔 Activar notificaciones</button>
+          <p class="message" id="pushMessage"></p>
+        </div>
         <p class="message" id="ordersMessage"></p>
       </div>
 
