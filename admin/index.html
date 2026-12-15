@@ -1895,7 +1895,7 @@
       const customers = new Map();
 
       allOrders.forEach(order => {
-        const phone = String(order.customer_phone || "").replace(/\D/g, "");
+        const phone = String(order.customer_phone || "").replace(/\\D/g, "");
         const name = String(order.customer_name || "Cliente sin nombre").trim();
         const key = phone ? "phone:" + phone : "name:" + name.toLocaleLowerCase("es-AR");
         if (!customers.has(key)) {
@@ -1904,6 +1904,7 @@
             phone,
             orders: [],
             deliveredSpend: 0,
+            deliveredOrders: 0,
             latestOrder: order
           });
         }
@@ -1911,6 +1912,7 @@
         customer.orders.push(order);
         if ((order.status || "pending") === "delivered") {
           customer.deliveredSpend += Number(order.total || 0);
+          customer.deliveredOrders++;
         }
         if (String(order.created_at || "") > String(customer.latestOrder.created_at || "")) {
           customer.latestOrder = order;
@@ -1918,7 +1920,7 @@
         }
       });
 
-      const phoneQuery = query.replace(/\D/g, "");
+      const phoneQuery = query.replace(/\\D/g, "");
       const matches = Array.from(customers.values())
         .filter(customer =>
           customer.name.toLocaleLowerCase("es-AR").includes(query) ||
@@ -1929,10 +1931,6 @@
       const frequentBox = document.getElementById("frequentCustomers");
       frequentBox.replaceChildren();
       const frequent = Array.from(customers.values())
-        .map(customer => ({
-          ...customer,
-          deliveredOrders: customer.orders.filter(order => (order.status || "pending") === "delivered").length
-        }))
         .filter(customer => customer.deliveredOrders > 0)
         .sort((a, b) => b.deliveredOrders - a.deliveredOrders || b.deliveredSpend - a.deliveredSpend)
         .slice(0, 5);
@@ -1959,34 +1957,59 @@
         return;
       }
 
+      const statusLabels = {
+        pending: "Pendiente",
+        accepted: "Aceptado",
+        preparing: "En preparación",
+        out_for_delivery: "En camino",
+        ready_for_pickup: "Listo para retirar",
+        delivered: "Entregado",
+        rejected: "Rechazado"
+      };
+
       matches.forEach(customer => {
         const card = document.createElement("article");
         card.className = "order";
         addText(card, "h3", customer.name);
         if (customer.phone) addText(card, "p", "Teléfono: " + customer.phone);
-        addText(card, "p", "Cantidad de pedidos: " + customer.orders.length);
-        addText(card, "p", "Gastado en pedidos entregados: " + money(customer.deliveredSpend));
+        addText(card, "p", "Pedidos realizados: " + customer.orders.length + " · Entregados: " + customer.deliveredOrders);
+        addText(card, "p", "Gasto acumulado en pedidos entregados: " + money(customer.deliveredSpend));
         addText(card, "p", "Último pedido: #" + customer.latestOrder.id + (customer.latestOrder.created_at ? " · " + customer.latestOrder.created_at : ""));
 
-        const recentTitle = addText(card, "p", "Compras recientes:");
-        recentTitle.style.fontWeight = "bold";
+        const history = document.createElement("details");
+        history.className = "history-details";
+        const summary = document.createElement("summary");
+        summary.textContent = "Ver ficha completa e historial (" + customer.orders.length + ")";
+        history.appendChild(summary);
+
         customer.orders
           .slice()
           .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
-          .slice(0, 5)
           .forEach(order => {
-            const statusLabels = {
-              pending: "Pendiente",
-              accepted: "Aceptado",
-              delivered: "Entregado",
-              rejected: "Rechazado"
-            };
-            addText(card, "p", "Pedido #" + order.id + " — " + money(order.total) + " — " + (statusLabels[order.status || "pending"] || order.status));
+            const entry = document.createElement("div");
+            entry.style.cssText = "padding:8px 0;border-top:1px solid #eee1da";
+            addText(entry, "strong", "Pedido #" + order.id + " · " + money(order.total));
+            addText(entry, "p", "Fecha: " + (order.created_at || "Sin dato") + " · Estado: " + (statusLabels[order.status || "pending"] || order.status || "Pendiente"));
+            if (order.delivery_date || order.delivery_time) {
+              addText(entry, "p", "Entrega: " + [order.delivery_date, order.delivery_time].filter(Boolean).join(" · "));
+            }
+            if (order.fulfillment) addText(entry, "p", "Modalidad: " + (String(order.fulfillment).toLowerCase() === "delivery" ? "Delivery" : "Retiro"));
+            if (order.address) addText(entry, "p", "Dirección: " + order.address);
+            let items = [];
+            try { items = JSON.parse(order.items_json || "[]"); } catch {}
+            if (Array.isArray(items) && items.length) {
+              const itemNames = items.map(item => {
+                if (typeof item === "string") return item;
+                return (item.name || item.product_name || "Producto") + " x" + (item.quantity || item.qty || 1);
+              });
+              addText(entry, "p", "Productos: " + itemNames.join(", "));
+            }
+            history.appendChild(entry);
           });
+        card.appendChild(history);
 
         if (customer.phone) {
-          const digits = customer.phone;
-          let whatsappNumber = digits;
+          let whatsappNumber = customer.phone;
           if (whatsappNumber.startsWith("0")) whatsappNumber = whatsappNumber.slice(1);
           if (whatsappNumber.startsWith("54") && !whatsappNumber.startsWith("549")) {
             whatsappNumber = "549" + whatsappNumber.slice(2);
@@ -2014,7 +2037,6 @@
     }
 
     document.getElementById("customerSearch").addEventListener("input", renderCustomers);
-
 
     function updatePendingOrdersAlert() {
       const alertBox = document.getElementById("smartAlerts");
