@@ -73,35 +73,42 @@
 
     /* Historial de pedidos: tarjetas más compactas */
     #ordersList .order {
-      padding: 12px 14px;
-      margin: 10px 0;
-      border-radius: 12px;
-      border-left-width: 4px;
+      padding: 8px 10px;
+      margin: 7px 0;
+      border-radius: 10px;
+      border-left-width: 3px;
+      box-shadow: 0 2px 7px #0000000d;
     }
     #ordersList .order h3 {
-      margin: 0 0 8px;
-      font-size: 17px;
+      margin: 0 0 4px;
+      font-size: 15px;
     }
     #ordersList .order h4 {
-      margin: 10px 0 5px;
-      font-size: 14px;
+      margin: 6px 0 2px;
+      font-size: 12px;
     }
     #ordersList .order p {
-      margin: 5px 0;
-      font-size: 14px;
-      line-height: 1.35;
+      margin: 2px 0;
+      font-size: 12.5px;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
     }
+    #ordersList .order small { font-size: 11px; }
     #ordersList .order button {
-      padding: 9px 11px;
-      margin-top: 7px;
-      font-size: 14px;
+      width: auto;
+      padding: 7px 9px;
+      margin: 4px 4px 0 0;
+      font-size: 12px;
     }
     #ordersList .order .actions {
-      gap: 7px;
-      margin-top: 8px;
+      gap: 5px;
+      margin-top: 5px;
     }
-    #ordersList .order a {
-      font-size: 14px;
+    #ordersList .order a { font-size: 12px; }
+    #ordersList .order > a {
+      padding: 6px 9px !important;
+      margin: 3px 4px 4px 0 !important;
+      font-size: 12px;
     }
 
     .status {
@@ -417,21 +424,39 @@
       } catch {}
     }
 
-    document.getElementById("enableOrderSound").addEventListener("click", async () => {
+    function updateOrderSoundButton() {
       const button = document.getElementById("enableOrderSound");
+      if (!button) return;
+      const saved = localStorage.getItem("lcd_order_sound_enabled") === "true";
+      button.textContent = saved ? "✓ Sonido activado" : "🔊 Activar sonido";
+      button.style.background = saved ? "#43865a" : "#70594d";
+    }
+
+    document.getElementById("enableOrderSound").addEventListener("click", async () => {
       const message = document.getElementById("soundMessage");
       try {
         audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
         await audioContext.resume();
         orderSoundEnabled = true;
-        button.textContent = "✓ Sonido activado";
-        button.style.background = "#43865a";
-        message.textContent = "Te avisaremos con un sonido cuando entre un pedido nuevo mientras el panel esté abierto.";
+        localStorage.setItem("lcd_order_sound_enabled", "true");
+        updateOrderSoundButton();
+        message.textContent = "Sonido activado y preferencia guardada en este dispositivo.";
         playNewOrderSound();
       } catch {
         message.textContent = "No se pudo activar el sonido en este navegador.";
       }
     });
+
+    // Los navegadores suspenden el audio al recargar; se reactiva con la primera interacción normal.
+    document.addEventListener("pointerdown", () => {
+      if (localStorage.getItem("lcd_order_sound_enabled") !== "true") return;
+      orderSoundEnabled = true;
+      try {
+        audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext.state === "suspended") audioContext.resume();
+        updateOrderSoundButton();
+      } catch {}
+    }, { passive: true });
 
     const adminSidebar = document.getElementById("adminSidebar");
     const sidebarShade = document.getElementById("sidebarShade");
@@ -488,6 +513,11 @@
     function showDashboard() {
       loginPanel.classList.add("hidden");
       dashboard.classList.remove("hidden");
+      orderSoundEnabled = localStorage.getItem("lcd_order_sound_enabled") === "true";
+      updateOrderSoundButton();
+      document.getElementById("soundMessage").textContent = orderSoundEnabled
+        ? "Preferencia guardada. El sonido se habilita al tocar cualquier parte del panel."
+        : "";
       loadOrders();
       loadStats();
       loadAdminProducts();
