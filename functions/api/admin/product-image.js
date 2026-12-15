@@ -32,7 +32,7 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: "Usá una imagen JPG, PNG o WEBP de hasta 5 MB." }, { status: 400 });
     }
 
-    const baseUrl = String(env.SUPABASE_URL).trim().replace(/\\/+$/, "");
+    const baseUrl = String(env.SUPABASE_URL).trim().replace(/\/+$/, "");
     const headers = { apikey: env.SUPABASE_SECRET_KEY, Authorization: "Bearer " + env.SUPABASE_SECRET_KEY, "Content-Type": "application/json" };
     const bucketResponse = await fetch(baseUrl + "/storage/v1/bucket", {
       method: "POST",
