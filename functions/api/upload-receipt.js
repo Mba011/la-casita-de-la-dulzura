@@ -56,8 +56,16 @@ export async function onRequestPost({ request, env }) {
     }
 
     const objectPath = `${code}/${crypto.randomUUID()}.${detected.extension}`;
-    const baseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
-    const uploadUrl = `${baseUrl}/storage/v1/object/comprobantes/${objectPath.split("/").map(encodeURIComponent).join("/")}`;
+    const baseUrl = String(env.SUPABASE_URL).trim().replace(/\/+$/, "");
+    let uploadUrl;
+    try {
+      const storageUrl = new URL(baseUrl);
+      if (storageUrl.protocol !== "https:") throw new Error("La dirección debe usar HTTPS");
+      uploadUrl = new URL(`/storage/v1/object/comprobantes/${objectPath.split("/").map(encodeURIComponent).join("/")}`, storageUrl).toString();
+    } catch (urlError) {
+      console.error("Invalid Supabase URL configuration:", urlError?.message || urlError);
+      return Response.json({ error: "La dirección de almacenamiento configurada no es válida. Revisá SUPABASE_URL en Cloudflare." }, { status: 500 });
+    }
 
     const upload = await fetch(uploadUrl, {
       method: "POST",
