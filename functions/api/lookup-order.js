@@ -2,7 +2,7 @@ export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json();
     const orderId = Number(body.order_id);
-    const phone = String(body.phone || "").replace(/\\D/g, "");
+    const phone = String(body.phone || "").replace(/\D/g, "");
 
     if (!Number.isSafeInteger(orderId) || orderId < 1 || phone.length < 8 || phone.length > 15) {
       return Response.json({ error: "No encontramos un pedido con esos datos." }, { status: 404 });
