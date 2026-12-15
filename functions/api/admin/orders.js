@@ -1,13 +1,39 @@
+async function ensureOrderHistoryTable(DB) {
+  await DB.prepare(`
+    CREATE TABLE IF NOT EXISTS order_status_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id INTEGER NOT NULL,
+      from_status TEXT,
+      to_status TEXT NOT NULL,
+      changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+}
+
 export async function onRequestGet({ env }) {
   try {
+    await ensureOrderHistoryTable(env.DB);
     const result = await env.DB.prepare(`
       SELECT * FROM orders
       ORDER BY created_at DESC
     `).all();
-
+    const history = await env.DB.prepare(`
+      SELECT order_id, from_status, to_status, changed_at
+      FROM order_status_history
+      ORDER BY changed_at ASC, id ASC
+    `).all();
+    const byOrder = new Map();
+    for (const entry of history.results || []) {
+      const key = String(entry.order_id);
+      if (!byOrder.has(key)) byOrder.set(key, []);
+      byOrder.get(key).push(entry);
+    }
     return Response.json({
       success: true,
-      orders: result.results
+      orders: (result.results || []).map(order => ({
+        ...order,
+        status_history: byOrder.get(String(order.id)) || []
+      }))
     });
   } catch (error) {
     return Response.json(
@@ -25,6 +51,7 @@ export async function onRequestPatch({ request, env }) {
       return Response.json({ error: "Número de pedido inválido." }, { status: 400 });
     }
 
+    await ensureOrderHistoryTable(env.DB);
     const order = await env.DB.prepare("SELECT id,status,fulfillment FROM orders WHERE id=?").bind(id).first();
     if (!order) return Response.json({ error: "Pedido no encontrado." }, { status: 404 });
 
@@ -41,7 +68,11 @@ export async function onRequestPatch({ request, env }) {
       return Response.json({ error: "No se puede pasar el pedido de ese estado al solicitado." }, { status: 400 });
     }
 
-    await env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(status, id).run();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(status, id),
+      env.DB.prepare("INSERT INTO order_status_history (order_id,from_status,to_status,changed_at) VALUES (?,?,?,?)")
+        .bind(id, current, status, new Date().toISOString())
+    ]);
     return Response.json({ success: true, status });
   } catch {
     return Response.json({ error: "No se pudo actualizar el pedido." }, { status: 500 });
