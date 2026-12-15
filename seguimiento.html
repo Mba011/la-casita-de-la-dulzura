@@ -22,6 +22,15 @@ a{color:#b84f79}
 .file-input{display:block;width:100%;padding:9px;background:#fff;border:1px solid #e7cbd5;border-radius:10px;font-size:13px}
 .file-input::file-selector-button{border:0;border-radius:16px;background:#f7dce6;color:var(--dark);padding:9px 12px;margin-right:9px;font-weight:bold;cursor:pointer}
 #receiptMessage{overflow-wrap:anywhere;word-break:break-word;font-size:12px;line-height:1.4}
+.progress-wrap{margin:18px 0;padding:14px;background:#fff;border:1px solid #f2d5df;border-radius:12px}
+.progress-track{display:flex;align-items:flex-start;justify-content:space-between;position:relative;gap:4px}
+.progress-track:before{content:"";position:absolute;top:12px;left:12%;right:12%;height:4px;background:#f0dce3}
+.progress-step{position:relative;z-index:1;flex:1;text-align:center;font-size:12px;line-height:1.3}
+.progress-dot{width:25px;height:25px;border-radius:50%;margin:0 auto 7px;background:#eadde2;border:3px solid white;box-shadow:0 0 0 1px #eadde2}
+.progress-step.done .progress-dot{background:#d77c9f;box-shadow:0 0 0 1px #d77c9f}
+.progress-step.current{font-weight:bold;color:#b84f79}
+.progress-step.current .progress-dot{background:#633b4b;box-shadow:0 0 0 2px #633b4b}
+.rejected-notice{padding:13px;background:#fff0f0;border:1px solid #efcaca;border-radius:10px;color:#9b3e3e}
 </style>
 </head>
 <body>
@@ -73,6 +82,15 @@ async function checkOrder(code) {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "No se pudo encontrar el pedido.");
     const order = data.order;
+    const progressHtml = order.status === "rejected"
+      ? "<div class='rejected-notice'><strong>Este pedido fue rechazado.</strong><br>Contactanos si necesitás ayuda.</div>"
+      : (() => {
+          const steps = [{label:"Recibido",status:"pending"},{label:"Aceptado",status:"accepted"},{label:"Entregado",status:"delivered"}];
+          const current = steps.findIndex(step => step.status === order.status);
+          return "<div class='progress-wrap'><strong>Progreso de tu pedido</strong><div class='progress-track'>" +
+            steps.map((step,index) => "<div class='progress-step " + (index <= current ? "done " : "") + (index === current ? "current" : "") + "'><div class='progress-dot'></div>" + step.label + "</div>").join("") +
+            "</div></div>";
+        })();
     const amountDue = Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total);
     const paymentDetails = order.status === "accepted"
       ? "<hr><h3>Datos para realizar la transferencia</h3>" +
@@ -85,6 +103,7 @@ async function checkOrder(code) {
       : "";
     resultBox.innerHTML =
       "<strong>Estado:</strong> " + (statusNames[order.status] || order.status) + "<br>" +
+      progressHtml +
       "<strong>Pago:</strong> " + (paymentNames[order.payment_status] || order.payment_status) + "<br>" +
       "<strong>Total:</strong> " + money(order.total) + "<br>" +
       (Number(order.deposit) > 0 ? "<strong>Seña:</strong> " + money(order.deposit) + "<br>" : "") +
