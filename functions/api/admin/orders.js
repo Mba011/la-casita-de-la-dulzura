@@ -20,39 +20,31 @@ export async function onRequestGet({ env }) {
 export async function onRequestPatch({ request, env }) {
   try {
     const { order_id, status } = await request.json();
-
-    const allowed = ["accepted", "rejected", "delivered"];
-
-    if (!Number.isInteger(Number(order_id)) || !allowed.includes(status)) {
-      return Response.json(
-        { error: "Datos incorrectos" },
-        { status: 400 }
-      );
+    const id = Number(order_id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return Response.json({ error: "Número de pedido inválido." }, { status: 400 });
     }
 
-    const result = status === "delivered"
-      ? await env.DB.prepare(`
-          UPDATE orders SET status = ?
-          WHERE id = ? AND status = 'accepted'
-        `).bind(status, Number(order_id)).run()
-      : await env.DB.prepare(`
-          UPDATE orders SET status = ?
-          WHERE id = ? AND status = 'pending'
-        `).bind(status, Number(order_id)).run();
+    const order = await env.DB.prepare("SELECT id,status,fulfillment FROM orders WHERE id=?").bind(id).first();
+    if (!order) return Response.json({ error: "Pedido no encontrado." }, { status: 404 });
 
-    if (result.meta.changes === 0) {
-      return Response.json(
-        { error: "Pedido no encontrado o no se puede cambiar desde su estado actual" },
-        { status: 404 }
-      );
+    const current = order.status || "pending";
+    const isDelivery = String(order.fulfillment || "").toLowerCase() === "delivery";
+    const nextAllowed = {
+      pending: ["accepted", "rejected"],
+      accepted: ["preparing"],
+      preparing: [isDelivery ? "out_for_delivery" : "ready_for_pickup"],
+      out_for_delivery: ["delivered"],
+      ready_for_pickup: ["delivered"]
+    };
+    if (!(nextAllowed[current] || []).includes(status)) {
+      return Response.json({ error: "No se puede pasar el pedido de ese estado al solicitado." }, { status: 400 });
     }
 
-    return Response.json({ success: true });
-  } catch (error) {
-    return Response.json(
-      { error: "No se pudo actualizar el pedido" },
-      { status: 500 }
-    );
+    await env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(status, id).run();
+    return Response.json({ success: true, status });
+  } catch {
+    return Response.json({ error: "No se pudo actualizar el pedido." }, { status: 500 });
   }
 }
 
