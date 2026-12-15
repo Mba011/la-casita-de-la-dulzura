@@ -5,7 +5,7 @@ function fromBase64Url(value) {
 }
 async function isAdmin(request, env) {
   const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)admin_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\s*)admin_session=([^;]+)/);
   if (!match || !env.SESSION_SECRET) return false;
   try {
     const [payload, signature] = match[1].split(".");
@@ -38,7 +38,7 @@ export async function onRequestPost({ request, env }) {
     const value = Number(body.value), minTotal = Number(body.min_total || 0);
     const expiresAt = body.expires_at ? String(body.expires_at) : null;
     const maxUses = body.max_uses === "" || body.max_uses === null || body.max_uses === undefined ? null : Number(body.max_uses);
-    if (!/^[A-Z0-9_-]{3,30}$/.test(code) || !Number.isInteger(value) || value < 1 || (type === "percent" && value > 100) || value > 100000000 || !Number.isInteger(minTotal) || minTotal < 0 || (expiresAt && !/^\\d{4}-\\d{2}-\\d{2}$/.test(expiresAt)) || (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1))) {
+    if (!/^[A-Z0-9_-]{3,30}$/.test(code) || !Number.isInteger(value) || value < 1 || (type === "percent" && value > 100) || value > 100000000 || !Number.isInteger(minTotal) || minTotal < 0 || (expiresAt && !/^\d{4}-\d{2}-\d{2}$/.test(expiresAt)) || (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1))) {
       return Response.json({ error: "Revisá el código y los valores del cupón." }, { status: 400 });
     }
     await env.DB.prepare("INSERT INTO coupons (code,type,value,min_total,expires_at,max_uses) VALUES (?,?,?,?,?,?)").bind(code,type,value,minTotal,expiresAt,maxUses).run();
