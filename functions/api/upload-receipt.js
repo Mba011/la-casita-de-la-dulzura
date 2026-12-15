@@ -63,6 +63,7 @@ export async function onRequestPost({ request, env }) {
       method: "POST",
       headers: {
         apikey: env.SUPABASE_SECRET_KEY,
+        Authorization: "Bearer " + env.SUPABASE_SECRET_KEY,
         "Content-Type": detected.type,
         "x-upsert": "false"
       },
