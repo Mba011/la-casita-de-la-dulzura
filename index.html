@@ -39,7 +39,23 @@ footer{text-align:center;padding:28px;color:#8e727e}
 <form id="orderForm">
 <label for="name">Tu nombre</label><input id="name" required placeholder="¿Cómo te llamás?">
 <label for="method">¿Cómo querés recibirlo?</label><select id="method"><option value="Retiro">Retiro</option><option value="Delivery">Delivery</option></select>
-<div id="addressWrap" hidden><label for="address">Dirección de entrega</label><input id="address" placeholder="Calle y número, barrio"></div>
+<div id="addressWrap" hidden>
+  <label for="addressType">¿Cómo querés indicar la dirección?</label>
+  <select id="addressType">
+    <option value="written">Escribir la dirección</option>
+    <option value="maps">Compartir ubicación de Google Maps</option>
+  </select>
+  <div id="writtenAddressWrap">
+    <label for="address">Dirección de entrega</label>
+    <input id="address" placeholder="Calle, número, barrio y referencias">
+  </div>
+  <div id="mapsAddressWrap" hidden>
+    <p class="muted">Abrí Google Maps, elegí o mantené presionado el punto de entrega, tocá «Compartir» y copiá el enlace.</p>
+    <a href="https://www.google.com/maps" target="_blank" rel="noopener" style="display:inline-block;margin:5px 0 10px;color:#b84f79;font-weight:bold">Abrir Google Maps</a>
+    <label for="mapsLink">Pegá acá el enlace de Google Maps</label>
+    <input id="mapsLink" type="url" placeholder="https://maps.app.goo.gl/..." inputmode="url">
+  </div>
+</div>
 <div class="schedule-picker">
   <label>¿Qué día te queda cómodo?</label>
   <div class="calendar-box">
@@ -178,7 +194,18 @@ function renderTimeSlots(){
 }
 document.getElementById("prevMonth").onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);renderCalendar();};
 document.getElementById("nextMonth").onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);renderCalendar();};
-document.getElementById("method").onchange=e=>{const isDelivery=e.target.value==="Delivery";document.getElementById("addressWrap").hidden=!isDelivery;document.getElementById("address").required=isDelivery;renderCart();};
+const addressType=document.getElementById("addressType");
+function updateAddressFields(){
+  const isDelivery=document.getElementById("method").value==="Delivery";
+  const useMaps=addressType.value==="maps";
+  document.getElementById("addressWrap").hidden=!isDelivery;
+  document.getElementById("writtenAddressWrap").hidden=useMaps;
+  document.getElementById("mapsAddressWrap").hidden=!useMaps;
+  document.getElementById("address").required=isDelivery&&!useMaps;
+  document.getElementById("mapsLink").required=isDelivery&&useMaps;
+}
+document.getElementById("method").onchange=()=>{updateAddressFields();renderCart();};
+addressType.onchange=updateAddressFields;
 renderCalendar();
 renderTimeSlots();
   
@@ -201,6 +228,19 @@ document.getElementById("orderForm").onsubmit = async e => {
     alert("Agregá al menos un producto al carrito.");
     return;
   }
+
+  const isDelivery=document.getElementById("method").value==="Delivery";
+  const useMaps=isDelivery&&document.getElementById("addressType").value==="maps";
+  const mapsUrl=document.getElementById("mapsLink").value.trim();
+  let addressValue=document.getElementById("address").value.trim();
+  if(isDelivery&&useMaps){
+    let parsedMapsUrl;
+    try { parsedMapsUrl=new URL(mapsUrl); } catch { alert("Pegá un enlace válido de Google Maps."); return; }
+    const validMapsHost=["maps.app.goo.gl","goo.gl","www.google.com","google.com","maps.google.com"].includes(parsedMapsUrl.hostname);
+    if(parsedMapsUrl.protocol!=="https:"||!validMapsHost){alert("El enlace debe ser de Google Maps.");return;}
+    addressValue="Google Maps: "+mapsUrl;
+  }
+  if(isDelivery&&!addressValue){alert("Indicá la dirección de entrega.");return;}
 
   const button = e.target.querySelector('button[type="submit"]');
   button.disabled = true;
@@ -236,7 +276,7 @@ document.getElementById("orderForm").onsubmit = async e => {
       body: JSON.stringify({
         customer_name: document.getElementById("name").value,
         fulfillment: document.getElementById("method").value,
-        address: document.getElementById("address").value,
+        address: addressValue,
         delivery_date: document.getElementById("date").value,
         delivery_time: document.getElementById("time").value,
         notes: document.getElementById("notes").value,
