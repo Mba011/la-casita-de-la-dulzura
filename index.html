@@ -23,6 +23,7 @@ textarea{min-height:75px} .muted{color:#8e727e;font-size:13px}.empty{text-align:
 footer{text-align:center;padding:28px;color:#8e727e}
 .whatsapp-float{position:fixed;right:16px;bottom:18px;z-index:20;display:flex;align-items:center;gap:7px;background:#25d366;color:#fff;text-decoration:none;font-size:12px;font-weight:600;padding:9px 13px;border-radius:28px;box-shadow:0 4px 14px #0002}.whatsapp-float svg{width:21px;height:21px}.whatsapp-float:hover{background:#1fbd5b}
 .confirmation{margin-top:22px;padding:20px;background:white;border:2px solid #e98cae;border-radius:18px;text-align:center}.confirmation code{display:block;overflow-wrap:anywhere;font-size:17px;font-weight:bold;background:#fff4f7;padding:12px;border-radius:10px;margin:12px 0}.confirmation img{width:190px;height:190px;object-fit:contain;margin:12px auto;display:block}.confirmation a{color:#b84f79;overflow-wrap:anywhere}
+.favorite-button{display:block;width:100%;margin-top:8px;background:#fff0f5!important;color:#b84f79!important;border:1px solid #f2c5d4!important}.favorite-button.active{background:#b84f79!important;color:white!important}
  .schedule-picker{margin:16px 0;padding:16px;background:#fff9fb;border:1px solid #f2d5df;border-radius:16px}.calendar-box{background:#fff;border:1px solid #f0dce3;border-radius:14px;padding:12px}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;text-transform:capitalize}.calendar-head button{width:36px;height:34px;padding:0;font-size:22px;line-height:1}.calendar-head button:disabled{opacity:.3;cursor:not-allowed}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.calendar-weekdays{font-size:12px;font-weight:bold;color:#987783;margin-bottom:7px}.calendar-day{padding:9px 0;border-radius:10px;background:#fff0f5;color:var(--dark);min-width:0}.calendar-day:disabled{background:#f5f2f3;color:#c7b9bf;cursor:not-allowed}.calendar-day.selected,.time-slot.selected{background:var(--dark);color:white}.calendar-empty{min-height:36px}.schedule-selected{font-weight:bold;text-align:center;margin:12px 0;color:#a84d70;text-transform:capitalize}.time-title{margin-top:16px}.time-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.time-slot{background:#fff0f5;color:var(--dark);border:1px solid #f0d1dd;padding:11px 5px;border-radius:11px}.time-slot.selected{border-color:var(--dark)}.schedule-note{line-height:1.5;margin-top:12px}@media(min-width:600px){.time-slots{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
@@ -31,6 +32,7 @@ footer{text-align:center;padding:28px;color:#8e727e}
 <main>
 <section class="intro"><h2>Nuestros productos</h2><p>Elegí tus dulces favoritos y armá tu pedido.</p></section>
 <section class="intro"><p><a href="/seguimiento.html" style="display:inline-block;background:#e98cae;color:white;text-decoration:none;padding:11px 20px;border-radius:22px;font-weight:bold">Consultar mi pedido</a></p></section>
+<section class="panel" style="margin-bottom:18px"><label for="productView">Mostrar productos</label><select id="productView"><option value="all">Todos los productos</option><option value="favorites">Mis favoritos ❤️</option></select><p class="muted" style="margin-bottom:0">Guardá tus dulces favoritos tocando el corazón para encontrarlos más rápido la próxima vez.</p></section>
 <section class="products" id="products"></section>
 <section class="panel">
 <h2>Tu carrito</h2><div id="cart"><p class="empty">Todavía no agregaste productos.</p></div>
@@ -156,7 +158,40 @@ loadReviews();
 const cart={};
 const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(n);
 const productArea=document.getElementById("products");
-products.forEach((p,i)=>{const card=document.createElement("article");card.className="card";card.innerHTML=(p.image?'<img src="'+p.image+'" alt="'+p.name+'" loading="lazy">':'')+'<h3>'+p.name+'</h3><div class="price">'+(p.price===null?"Precio a consultar":money(p.price))+'</div><button '+(p.price===null?'disabled':'')+'>'+(p.price===null?'Próximamente':'Agregar al carrito')+'</button>';if(p.price!==null)card.querySelector("button").onclick=()=>{cart[i]=(cart[i]||0)+1;renderCart()};productArea.appendChild(card)});
+let favoriteProducts = [];
+try {
+  const savedFavorites = JSON.parse(localStorage.getItem("lcd_favorite_products") || "[]");
+  if (Array.isArray(savedFavorites)) favoriteProducts = savedFavorites.filter(name => products.some(product => product.name === name));
+} catch { favoriteProducts = []; }
+function saveFavorites() {
+  try { localStorage.setItem("lcd_favorite_products", JSON.stringify(favoriteProducts)); } catch {}
+}
+function renderProducts() {
+  productArea.replaceChildren();
+  const view = document.getElementById("productView").value;
+  products.forEach((p,i) => {
+    if (view === "favorites" && !favoriteProducts.includes(p.name)) return;
+    const card = document.createElement("article"); card.className = "card";
+    if (p.image) { const img = document.createElement("img"); img.src = p.image; img.alt = p.name; img.loading = "lazy"; card.appendChild(img); }
+    const title = document.createElement("h3"); title.textContent = p.name;
+    const price = document.createElement("div"); price.className = "price"; price.textContent = p.price === null ? "Precio a consultar" : money(p.price);
+    const add = document.createElement("button"); add.disabled = p.price === null; add.textContent = p.price === null ? "Próximamente" : "Agregar al carrito";
+    if (p.price !== null) add.onclick = () => { cart[i] = (cart[i] || 0) + 1; renderCart(); };
+    const favorite = document.createElement("button"); favorite.type = "button";
+    favorite.className = "favorite-button" + (favoriteProducts.includes(p.name) ? " active" : "");
+    favorite.textContent = favoriteProducts.includes(p.name) ? "♥ En favoritos" : "♡ Agregar a favoritos";
+    favorite.setAttribute("aria-pressed", String(favoriteProducts.includes(p.name)));
+    favorite.onclick = () => {
+      if (favoriteProducts.includes(p.name)) favoriteProducts = favoriteProducts.filter(name => name !== p.name);
+      else favoriteProducts.push(p.name);
+      saveFavorites(); renderProducts();
+    };
+    card.append(title, price, add, favorite); productArea.appendChild(card);
+  });
+  if (!productArea.children.length) { const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = "Todavía no guardaste productos favoritos. Tocá el corazón de los que más te gusten. 💗"; productArea.appendChild(empty); }
+}
+document.getElementById("productView").addEventListener("change", renderProducts);
+renderProducts();
 function renderOrderSummary(){
  const items=document.getElementById("orderReviewItems"), details=document.getElementById("orderReviewDetails"), totalBox=document.getElementById("orderReviewTotal");
  if(!items)return;
