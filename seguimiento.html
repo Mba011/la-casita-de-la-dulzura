@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consultar mi pedido · La casita de la dulzura</title>
+<style>
+:root{--pink:#e98cae;--dark:#633b4b;--cream:#fff8f3}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;font-family:Arial,sans-serif;background:var(--cream);color:var(--dark)}
+main{max-width:520px;margin:35px auto;background:white;border:1px solid #f4d5df;border-radius:18px;padding:24px;box-shadow:0 5px 16px #633b4b0d}
+h1{font-family:Georgia,serif;text-align:center;font-size:29px}
+p{text-align:center;line-height:1.5}
+label{display:block;font-weight:bold;margin:20px 0 7px}
+input{width:100%;padding:13px;border:1px solid #e7cbd5;border-radius:10px;font:inherit;color:var(--dark)}
+button{width:100%;margin-top:12px;border:0;border-radius:22px;background:var(--pink);color:white;padding:13px;font-weight:bold;font-size:16px}
+#result{margin-top:20px;padding:16px;border-radius:12px;background:#fff4f7;display:none;line-height:1.6}
+.muted{color:#8e727e;font-size:13px}
+a{color:#b84f79}
+</style>
+</head>
+<body>
+<main>
+<h1>Consultar mi pedido</h1>
+<p>Ingresá el código que recibiste al realizar tu compra para conocer el estado de tu pedido.</p>
+<form id="trackingForm">
+<label for="code">Código de seguimiento</label>
+<input id="code" autocomplete="off" required placeholder="Pegá acá tu código">
+<button id="submit" type="submit">Consultar pedido</button>
+</form>
+<div id="result" role="status" aria-live="polite"></div>
+<p class="muted"><a href="/">Volver a la tienda</a></p>
+</main>
+<script>
+const form = document.getElementById("trackingForm");
+const codeInput = document.getElementById("code");
+const resultBox = document.getElementById("result");
+const button = document.getElementById("submit");
+const money = value => new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(value || 0);
+const statusNames = {
+  pending: "Pendiente de revisión",
+  accepted: "Pedido aceptado",
+  rejected: "Pedido rechazado"
+};
+const paymentNames = {
+  unpaid: "Pendiente de pago",
+  paid: "Pago verificado",
+  reviewing: "Comprobante recibido, pendiente de revisión"
+};
+async function checkOrder(code) {
+  resultBox.style.display = "block";
+  resultBox.textContent = "Buscando tu pedido...";
+  button.disabled = true;
+  button.textContent = "Consultando...";
+  try {
+    const response = await fetch("/api/track-order?code=" + encodeURIComponent(code));
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "No se pudo encontrar el pedido.");
+    const order = data.order;
+    resultBox.innerHTML =
+      "<strong>Estado:</strong> " + (statusNames[order.status] || order.status) + "<br>" +
+      "<strong>Pago:</strong> " + (paymentNames[order.payment_status] || order.payment_status) + "<br>" +
+      "<strong>Total:</strong> " + money(order.total) + "<br>" +
+      (Number(order.deposit) > 0 ? "<strong>Seña:</strong> " + money(order.deposit) + "<br>" : "") +
+      "<p class='muted'>Guardá tu código para volver a consultar este pedido.</p>";
+  } catch (error) {
+    resultBox.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Consultar pedido";
+  }
+}
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const code = codeInput.value.trim();
+  if (code) checkOrder(code);
+});
+const initialCode = new URLSearchParams(location.search).get("code");
+if (initialCode) {
+  codeInput.value = initialCode;
+  checkOrder(initialCode);
+}
+</script>
+</body>
+</html>
