@@ -198,6 +198,14 @@
         <div id="topProducts" class="message">Todavía no hay ventas entregadas para mostrar.</div>
       </section>
 
+      <section class="panel" id="customersPanel">
+        <h2>Clientes 👥</h2>
+        <p class="message">Resumen de compras por cliente. El gasto acumulado cuenta únicamente pedidos entregados.</p>
+        <input id="customerSearch" type="search" placeholder="Buscar por nombre o teléfono" aria-label="Buscar clientes">
+        <p id="customersMessage" class="message">Cargando clientes...</p>
+        <div id="customersList"></div>
+      </section>
+
       <section class="panel">
         <h2>Historial de pedidos 🗂️</h2>
         <p class="message">Filtrá los pedidos por estado o por fecha de creación.</p>
@@ -680,6 +688,110 @@
       });
     }
 
+    function renderCustomers() {
+      const search = document.getElementById("customerSearch");
+      const list = document.getElementById("customersList");
+      const message = document.getElementById("customersMessage");
+      if (!search || !list || !message) return;
+
+      const query = search.value.trim().toLocaleLowerCase("es-AR");
+      const customers = new Map();
+
+      allOrders.forEach(order => {
+        const phone = String(order.customer_phone || "").replace(/\D/g, "");
+        const name = String(order.customer_name || "Cliente sin nombre").trim();
+        const key = phone ? "phone:" + phone : "name:" + name.toLocaleLowerCase("es-AR");
+        if (!customers.has(key)) {
+          customers.set(key, {
+            name,
+            phone,
+            orders: [],
+            deliveredSpend: 0,
+            latestOrder: order
+          });
+        }
+        const customer = customers.get(key);
+        customer.orders.push(order);
+        if ((order.status || "pending") === "delivered") {
+          customer.deliveredSpend += Number(order.total || 0);
+        }
+        if (String(order.created_at || "") > String(customer.latestOrder.created_at || "")) {
+          customer.latestOrder = order;
+          if (name) customer.name = name;
+        }
+      });
+
+      const matches = Array.from(customers.values())
+        .filter(customer =>
+          customer.name.toLocaleLowerCase("es-AR").includes(query) ||
+          customer.phone.includes(query.replace(/\D/g, ""))
+        )
+        .sort((a, b) => String(b.latestOrder.created_at || "").localeCompare(String(a.latestOrder.created_at || "")));
+
+      list.replaceChildren();
+      message.textContent = "Clientes encontrados: " + matches.length;
+
+      if (!matches.length) {
+        message.textContent = query ? "No se encontraron clientes con esa búsqueda." : "Todavía no hay clientes registrados.";
+        return;
+      }
+
+      matches.forEach(customer => {
+        const card = document.createElement("article");
+        card.className = "order";
+        addText(card, "h3", customer.name);
+        if (customer.phone) addText(card, "p", "Teléfono: " + customer.phone);
+        addText(card, "p", "Cantidad de pedidos: " + customer.orders.length);
+        addText(card, "p", "Gastado en pedidos entregados: " + money(customer.deliveredSpend));
+        addText(card, "p", "Último pedido: #" + customer.latestOrder.id + (customer.latestOrder.created_at ? " · " + customer.latestOrder.created_at : ""));
+
+        const recentTitle = addText(card, "p", "Compras recientes:");
+        recentTitle.style.fontWeight = "bold";
+        customer.orders
+          .slice()
+          .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
+          .slice(0, 5)
+          .forEach(order => {
+            const statusLabels = {
+              pending: "Pendiente",
+              accepted: "Aceptado",
+              delivered: "Entregado",
+              rejected: "Rechazado"
+            };
+            addText(card, "p", "Pedido #" + order.id + " — " + money(order.total) + " — " + (statusLabels[order.status || "pending"] || order.status));
+          });
+
+        if (customer.phone) {
+          const digits = customer.phone;
+          let whatsappNumber = digits;
+          if (whatsappNumber.startsWith("0")) whatsappNumber = whatsappNumber.slice(1);
+          if (whatsappNumber.startsWith("54") && !whatsappNumber.startsWith("549")) {
+            whatsappNumber = "549" + whatsappNumber.slice(2);
+          } else if (!whatsappNumber.startsWith("54")) {
+            whatsappNumber = "549" + whatsappNumber;
+          }
+          const link = document.createElement("a");
+          link.href = "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent("Hola, te contactamos de La casita de la dulzura.");
+          link.textContent = "Contactar por WhatsApp";
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.style.display = "inline-block";
+          link.style.padding = "10px 15px";
+          link.style.margin = "5px 0 0";
+          link.style.borderRadius = "20px";
+          link.style.background = "#25D366";
+          link.style.color = "white";
+          link.style.fontWeight = "bold";
+          link.style.textDecoration = "none";
+          card.appendChild(link);
+        }
+
+        list.appendChild(card);
+      });
+    }
+
+    document.getElementById("customerSearch").addEventListener("input", renderCustomers);
+
     async function loadOrders() {
       ordersMessage.textContent = "Cargando pedidos...";
       ordersList.replaceChildren();
@@ -706,6 +818,7 @@
         }
 
         allOrders = Array.isArray(result.orders) ? result.orders : [];
+        renderCustomers();
         updateFilterDateLimits();
         ordersMessage.textContent = allOrders.length
           ? "Pedidos encontrados: " + allOrders.length
