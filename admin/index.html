@@ -498,6 +498,10 @@
         <h2>Finanzas y caja 💰</h2>
         <p class="message">Registrá gastos y costos para estimar cuánto queda realmente. Los cobros se agrupan por fecha de creación del pedido hasta contar con una fecha de cobro específica.</p>
         <div id="financeSummary" class="stats-grid"><p class="message">Cargando datos financieros...</p></div>
+        <h3>Registro de cobros reales 💵</h3>
+        <p class="message">Anotá cada seña o pago recibido. Así vas a poder consultar lo cobrado por fecha y el saldo pendiente de cada pedido.</p>
+        <div id="collectionsSummary" class="stats-grid"></div>
+        <div id="collectionsList"><p class="message">Cargando pedidos con saldo...</p></div>
         <h3>Registrar un gasto</h3>
         <form id="expenseForm" class="filters-grid">
           <div><label for="expenseDescription">Concepto</label><input id="expenseDescription" maxlength="120" placeholder="Ej.: compra de harina" required></div>
@@ -1259,6 +1263,82 @@
       return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/San_Juan", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     }
 
+    function renderCollections(payments) {
+      const summary = document.getElementById("collectionsSummary");
+      const list = document.getElementById("collectionsList");
+      if (!summary || !list) return;
+      summary.replaceChildren();
+      list.replaceChildren();
+      const today = localBusinessDate();
+      const collectedToday = payments.filter(payment => payment.payment_date === today).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+      const paymentTotals = new Map();
+      payments.forEach(payment => paymentTotals.set(String(payment.order_id), (paymentTotals.get(String(payment.order_id)) || 0) + Number(payment.amount || 0)));
+      const getReceived = order => {
+        const logged = paymentTotals.get(String(order.id));
+        if (logged !== undefined) return logged;
+        if (order.payment_status === "paid") return Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total || 0);
+        return 0;
+      };
+      const pending = allOrders.filter(order => !["rejected","cancelled"].includes(String(order.status || "").toLowerCase()))
+        .map(order => ({ order, received: getReceived(order), remaining: Math.max(0, Number(order.total || 0) - getReceived(order)) }))
+        .filter(item => item.remaining > 0)
+        .sort((a,b) => Number(b.order.id) - Number(a.order.id));
+      const outstanding = pending.reduce((sum,item) => sum + item.remaining, 0);
+      const addCard = (label,value) => {
+        const card=document.createElement("div"); card.className="stat-card";
+        const title=document.createElement("span"); title.textContent=label;
+        const amount=document.createElement("strong"); amount.textContent=money(value);
+        card.append(title,amount); summary.appendChild(card);
+      };
+      addCard("Cobrado hoy",collectedToday);
+      addCard("Saldo pendiente de cobrar",outstanding);
+      if (!pending.length) {
+        list.textContent = "¡No hay pedidos con saldo pendiente! 🎉";
+      } else {
+        pending.forEach(({order,received,remaining}) => {
+          const card=document.createElement("article"); card.className="order";
+          card.style.cssText="padding:10px 12px;margin:8px 0";
+          const heading=document.createElement("strong"); heading.textContent="Pedido #"+order.id+" · "+(order.customer_name || "Cliente");
+          const detail=document.createElement("p"); detail.style.cssText="margin:5px 0;font-size:13px";
+          detail.textContent="Total: "+money(order.total)+" · Cobrado: "+money(received)+" · Falta: "+money(remaining);
+          const form=document.createElement("div"); form.className="filters-grid"; form.style.marginTop="8px";
+          const amountWrap=document.createElement("div");
+          const amountLabel=document.createElement("label"); amountLabel.textContent="Importe recibido ($)";
+          const amount=document.createElement("input"); amount.type="number"; amount.min="1"; amount.max=String(remaining); amount.step="1"; amount.value=String(remaining); amount.required=true;
+          amountWrap.append(amountLabel,amount);
+          const dateWrap=document.createElement("div");
+          const dateLabel=document.createElement("label"); dateLabel.textContent="Fecha del cobro";
+          const date=document.createElement("input"); date.type="date"; date.value=today; date.required=true;
+          dateWrap.append(dateLabel,date);
+          const actionWrap=document.createElement("div");
+          const button=document.createElement("button"); button.type="button"; button.textContent="Registrar cobro";
+          button.addEventListener("click",async()=>{
+            const value=Number(amount.value);
+            if(!Number.isInteger(value)||value<=0||value>remaining||!date.value){alert("Revisá el importe y la fecha.");return;}
+            button.disabled=true; button.textContent="Guardando...";
+            try {
+              const response=await fetch("/api/admin/collections",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:order.id,amount:value,payment_date:date.value})});
+              const result=await response.json(); if(!response.ok) throw new Error(result.error||"No se pudo registrar el cobro.");
+              await loadFinance();
+            } catch(error){alert(error.message);button.disabled=false;button.textContent="Registrar cobro";}
+          });
+          actionWrap.appendChild(button);
+          form.append(amountWrap,dateWrap,actionWrap);
+          card.append(heading,detail,form);
+          list.appendChild(card);
+        });
+      }
+      const recent=payments.slice(0,12);
+      if(recent.length){
+        const title=document.createElement("h4"); title.textContent="Últimos cobros registrados"; list.appendChild(title);
+        recent.forEach(payment=>{
+          const row=document.createElement("p"); row.className="message"; row.style.margin="5px 0";
+          row.textContent=payment.payment_date+" · Pedido #"+payment.order_id+" · "+money(payment.amount);
+          list.appendChild(row);
+        });
+      }
+    }
+
     async function loadFinance() {
       const summary = document.getElementById("financeSummary");
       const expensesList = document.getElementById("expensesList");
@@ -1267,15 +1347,20 @@
       if (!summary || !expensesList || !profitabilityList) return;
       summary.replaceChildren();
       try {
-        const [expenseResponse, productResponse] = await Promise.all([
+        const [expenseResponse, productResponse, collectionsResponse] = await Promise.all([
           fetch("/api/admin/finance", { credentials: "same-origin" }),
-          fetch("/api/admin/products", { credentials: "same-origin" })
+          fetch("/api/admin/products", { credentials: "same-origin" }),
+          fetch("/api/admin/collections", { credentials: "same-origin" })
         ]);
         const expenseData = await expenseResponse.json();
         const productData = await productResponse.json();
+        const collectionsData = await collectionsResponse.json();
         if (!expenseResponse.ok) throw new Error(expenseData.error || "No se pudieron cargar los gastos.");
         if (!productResponse.ok) throw new Error(productData.error || "No se pudieron cargar los costos.");
+        if (!collectionsResponse.ok) throw new Error(collectionsData.error || "No se pudieron cargar los cobros.");
         const expenses = expenseData.expenses || [];
+        const payments = collectionsData.payments || [];
+        renderCollections(payments);
         const products = productData.products || [];
         const today = localBusinessDate();
         const todayExpenses = expenses.filter(item => item.expense_date === today);
