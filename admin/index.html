@@ -278,6 +278,45 @@
         addText(card, "p", "Saldo restante: " + money(Number(order.total) - Number(order.deposit)));
       }
 
+      addText(card, "p", "Estado del pago: " + ({
+        unpaid: "Pendiente",
+        reviewing: "Comprobante recibido, pendiente de revisión",
+        paid: "Pago verificado"
+      }[order.payment_status] || order.payment_status || "Pendiente"));
+
+      if (order.receipt_url) {
+        const receiptButton = document.createElement("button");
+        receiptButton.textContent = "Ver comprobante";
+        receiptButton.addEventListener("click", () => {
+          window.open("/api/admin/receipt?order_id=" + encodeURIComponent(order.id), "_blank", "noopener");
+        });
+        card.appendChild(receiptButton);
+
+        if (order.payment_status === "reviewing" && status !== "rejected") {
+          const verifyButton = document.createElement("button");
+          verifyButton.className = "accept";
+          verifyButton.textContent = "Confirmar pago";
+          verifyButton.addEventListener("click", async () => {
+            verifyButton.disabled = true;
+            try {
+              const response = await fetch("/api/admin/payment", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ order_id: order.id })
+              });
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error || "No se pudo verificar el pago.");
+              await loadOrders();
+            } catch (error) {
+              alert(error.message);
+              verifyButton.disabled = false;
+            }
+          });
+          card.appendChild(verifyButton);
+        }
+      }
+
       if (order.notes) {
         addText(card, "p", "Aclaraciones: " + order.notes);
       }
