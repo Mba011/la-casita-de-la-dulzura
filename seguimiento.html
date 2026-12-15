@@ -112,6 +112,7 @@ async function checkOrder(code) {
       "<strong>Estado:</strong> " + (statusNames[order.status] || order.status) + "<br>" +
       progressHtml +
       "<strong>Pago:</strong> " + (paymentNames[order.payment_status] || order.payment_status) + "<br>" +
+      (Number(order.discount) > 0 ? "<strong>Descuento aplicado:</strong> -" + money(order.discount) + (order.coupon_code ? " (" + order.coupon_code + ")" : "") + "<br>" : "") +
       "<strong>Total:</strong> " + money(order.total) + "<br>" +
       (Number(order.deposit) > 0 ? "<strong>Seña:</strong> " + money(order.deposit) + "<br>" : "") +
       paymentDetails +
