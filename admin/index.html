@@ -161,6 +161,37 @@
     .filter-actions button { flex: 1; }
     .clear-filters { background: #8a7770; }
 
+    /* Historial: filtros y encabezado más compactos */
+    #ordersPanel { padding: 16px; }
+    #ordersPanel h2 { margin: 4px 0 7px; font-size: 19px; }
+    #ordersPanel > .message { margin: 5px 0 10px; font-size: 13px; }
+    #ordersPanel .filters-grid {
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 7px;
+      margin: 9px 0;
+    }
+    #ordersPanel .filters-grid label {
+      margin-bottom: 3px;
+      font-size: 11px;
+    }
+    #ordersPanel .filters-grid input,
+    #ordersPanel .filters-grid select {
+      padding: 8px;
+      border-radius: 7px;
+      font-size: 13px;
+    }
+    #ordersPanel .filter-actions { gap: 7px; }
+    #ordersPanel .filter-actions button {
+      margin-top: 5px;
+      padding: 9px;
+      font-size: 13px;
+    }
+    #ordersPanel #filterMessage { margin: 7px 0; font-size: 12px; }
+    @media(max-width:560px) {
+      #ordersPanel { padding: 12px; }
+      #ordersPanel .filters-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
