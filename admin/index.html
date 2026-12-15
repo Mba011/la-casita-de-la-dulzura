@@ -1895,7 +1895,7 @@
       const customers = new Map();
 
       allOrders.forEach(order => {
-        const phone = String(order.customer_phone || "").replace(/\\D/g, "");
+        const phone = String(order.customer_phone || "").replace(/\D/g, "");
         const name = String(order.customer_name || "Cliente sin nombre").trim();
         const key = phone ? "phone:" + phone : "name:" + name.toLocaleLowerCase("es-AR");
         if (!customers.has(key)) {
@@ -1920,7 +1920,7 @@
         }
       });
 
-      const phoneQuery = query.replace(/\\D/g, "");
+      const phoneQuery = query.replace(/\D/g, "");
       const matches = Array.from(customers.values())
         .filter(customer =>
           customer.name.toLocaleLowerCase("es-AR").includes(query) ||
