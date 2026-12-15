@@ -26,6 +26,14 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    const itemCount = order.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+    const paymentOption = order.payment_option === "deposit" && itemCount >= 3
+      ? "deposit"
+      : "full";
+    const deposit = paymentOption === "deposit"
+      ? Math.round(Number(order.total) * 0.40)
+      : 0;
+
     const trackingCode = createTrackingCode();
 
     const result = await env.DB.prepare(`
@@ -39,8 +47,9 @@ export async function onRequestPost({ request, env }) {
         notes,
         items_json,
         total,
-        deposit
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        deposit,
+        payment_method
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
       trackingCode,
       order.customer_name,
@@ -51,7 +60,8 @@ export async function onRequestPost({ request, env }) {
       order.notes || null,
       JSON.stringify(order.items),
       Number(order.total),
-      Number(order.deposit || 0)
+      deposit,
+      "transfer_" + paymentOption
     ).run();
 
     try {
