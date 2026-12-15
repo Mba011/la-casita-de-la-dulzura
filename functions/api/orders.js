@@ -107,7 +107,7 @@ export async function onRequestPost({ request, env }) {
       order.address || null,
       order.delivery_date || null,
       order.delivery_time || null,
-      order.notes || null,
+      [order.notes || "", order.delivery_reference ? "Referencias de entrega: " + String(order.delivery_reference).trim().slice(0, 500) : ""].filter(Boolean).join("\n") || null,
       JSON.stringify(order.items),
       orderTotal,
       deposit,
