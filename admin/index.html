@@ -304,6 +304,7 @@
       box-sizing: border-box;
     }
     #newProductForm #newProductImage,
+    #newProductForm #newProductCost,
     #newProductForm label,
     #newProductForm #newProductImageFile,
     #newProductForm #newProductDescription,
@@ -434,6 +435,7 @@
         <button type="button" class="nav-link" data-section="couponsAdminPanel"><span>🎟️</span> Promociones</button>
         <button type="button" class="nav-link" data-section="customersPanel"><span>👥</span> Clientes</button>
         <button type="button" class="nav-link" data-section="salesReportsPanel"><span>📈</span> Informes de ventas</button>
+        <button type="button" class="nav-link" data-section="financePanel"><span>💰</span> Finanzas y caja</button>
         <div style="border-top:1px solid #eadbd4;margin:18px 0 10px"></div>
         <div class="sidebar-tools">
           <p class="sidebar-tools-title">Avisos de pedidos</p>
@@ -453,7 +455,8 @@
         <p class="message">Agregá productos o modificá nombres, precios, descripciones y fotos. Los cambios se reflejan en la tienda.</p>
         <form id="newProductForm">
           <input id="newProductName" maxlength="100" placeholder="Nombre del producto" required>
-          <input id="newProductPrice" type="number" min="0" step="1" placeholder="Precio en pesos (vacío = consultar)">
+          <input id="newProductPrice" type="number" min="0" step="1" placeholder="Precio de venta ($)">
+          <input id="newProductCost" type="number" min="0" step="1" placeholder="Costo de elaboración ($)">
           <input id="newProductImage" maxlength="1000" placeholder="Foto: nombre de archivo o URL">
           <label for="newProductImageFile" style="font-size:13px;color:#76645c">O subí una foto desde tu celular (JPG, PNG o WEBP, hasta 5 MB)</label>
           <input id="newProductImageFile" type="file" accept="image/jpeg,image/png,image/webp">
@@ -489,6 +492,26 @@
         <div id="statsGrid" class="stats-grid"></div>
         <h3 style="margin-top:22px">Productos más vendidos 🏆</h3>
         <div id="topProducts" class="message">Todavía no hay ventas entregadas para mostrar.</div>
+      </section>
+
+      <section class="panel admin-section section-hidden" id="financePanel">
+        <h2>Finanzas y caja 💰</h2>
+        <p class="message">Registrá gastos y costos para estimar cuánto queda realmente. Los cobros se agrupan por fecha de creación del pedido hasta contar con una fecha de cobro específica.</p>
+        <div id="financeSummary" class="stats-grid"><p class="message">Cargando datos financieros...</p></div>
+        <h3>Registrar un gasto</h3>
+        <form id="expenseForm" class="filters-grid">
+          <div><label for="expenseDescription">Concepto</label><input id="expenseDescription" maxlength="120" placeholder="Ej.: compra de harina" required></div>
+          <div><label for="expenseCategory">Categoría</label><select id="expenseCategory"><option>Ingredientes</option><option>Envases</option><option>Mercadería</option><option>Delivery</option><option>Servicios</option><option>Otros</option></select></div>
+          <div><label for="expenseAmount">Importe ($)</label><input id="expenseAmount" type="number" min="1" step="1" required placeholder="Ej.: 5000"></div>
+          <div><label for="expenseDate">Fecha del gasto</label><input id="expenseDate" type="date" required></div>
+          <div><button type="submit">Guardar gasto</button></div>
+        </form>
+        <p id="financeMessage" class="message" aria-live="polite"></p>
+        <h3>Gastos registrados</h3>
+        <div id="expensesList"></div>
+        <h3>Rentabilidad por producto</h3>
+        <p class="message">Completá el costo de elaboración en Productos. La ganancia estimada se calcula sobre pedidos entregados.</p>
+        <div id="profitabilityList"></div>
       </section>
 
       <section class="panel admin-section section-hidden" id="salesReportsPanel">
@@ -684,7 +707,7 @@
       button.addEventListener("click", () => showAdminSection(button.dataset.section));
     });
     document.getElementById("sidebarRefresh").addEventListener("click", () => {
-      loadOrders(); loadStats(); loadAdminProducts(); loadCoupons(); setMenuOpen(false);
+      loadOrders(); loadStats(); loadAdminProducts(); loadCoupons(); loadFinance(); setMenuOpen(false);
     });
     document.getElementById("logoutButton").addEventListener("click", async () => {
       const button = document.getElementById("logoutButton");
@@ -723,6 +746,7 @@
       loadStats();
       loadAdminProducts();
       loadCoupons();
+      loadFinance();
       updatePushStatus();
       if (!orderPollStarted) {
         orderPollStarted = true;
@@ -1138,7 +1162,11 @@
         const price = document.createElement("input");
         price.type = "number"; price.min = "0"; price.step = "1";
         price.placeholder = "Precio a consultar"; price.value = product.price === null ? "" : product.price;
-        price.setAttribute("aria-label", "Precio en pesos");
+        price.setAttribute("aria-label", "Precio de venta en pesos");
+        const cost = document.createElement("input");
+        cost.type = "number"; cost.min = "0"; cost.step = "1";
+        cost.placeholder = "Costo de elaboración ($)"; cost.value = product.cost === null || product.cost === undefined ? "" : product.cost;
+        cost.setAttribute("aria-label", "Costo de elaboración en pesos");
         const image = document.createElement("input");
         image.value = product.image || ""; image.maxLength = 1000; image.placeholder = "Nombre de archivo o URL de foto";
         image.setAttribute("aria-label", "Foto del producto");
@@ -1171,7 +1199,7 @@
             const response = await fetch("/api/admin/products", {
               method: "PUT", credentials: "same-origin",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ id: product.id, name: name.value, price: price.value, image: image.value, description: description.value, active: active.checked })
+              body: JSON.stringify({ id: product.id, name: name.value, price: price.value, cost: cost.value, image: image.value, description: description.value, active: active.checked })
             });
             const result = await response.json();
             if (!response.ok) throw new Error(result.error || "No se pudo guardar.");
@@ -1195,7 +1223,7 @@
             await loadAdminProducts();
           } catch (error) { alert(error.message); remove.disabled = false; }
         });
-        card.append(name, price, image, imageFile, description, activeLabel, save, remove);
+        card.append(name, price, cost, image, imageFile, description, activeLabel, save, remove);
         list.appendChild(card);
       });
     }
@@ -1212,6 +1240,7 @@
           body: JSON.stringify({
             name: document.getElementById("newProductName").value,
             price: document.getElementById("newProductPrice").value,
+            cost: document.getElementById("newProductCost").value,
             image: document.getElementById("newProductImage").value,
             description: document.getElementById("newProductDescription").value
           })
@@ -1221,6 +1250,114 @@
         event.target.reset();
         await loadAdminProducts();
         message.textContent = "¡Producto agregado correctamente!";
+      } catch (error) { message.textContent = error.message; }
+      finally { button.disabled = false; }
+    });
+
+    function localBusinessDate() {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/San_Juan", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    }
+
+    async function loadFinance() {
+      const summary = document.getElementById("financeSummary");
+      const expensesList = document.getElementById("expensesList");
+      const profitabilityList = document.getElementById("profitabilityList");
+      const message = document.getElementById("financeMessage");
+      if (!summary || !expensesList || !profitabilityList) return;
+      summary.replaceChildren();
+      try {
+        const [expenseResponse, productResponse] = await Promise.all([
+          fetch("/api/admin/finance", { credentials: "same-origin" }),
+          fetch("/api/admin/products", { credentials: "same-origin" })
+        ]);
+        const expenseData = await expenseResponse.json();
+        const productData = await productResponse.json();
+        if (!expenseResponse.ok) throw new Error(expenseData.error || "No se pudieron cargar los gastos.");
+        if (!productResponse.ok) throw new Error(productData.error || "No se pudieron cargar los costos.");
+        const expenses = expenseData.expenses || [];
+        const products = productData.products || [];
+        const today = localBusinessDate();
+        const todayExpenses = expenses.filter(item => item.expense_date === today);
+        const todayOrders = allOrders.filter(order => String(order.created_at || "").slice(0,10) === today);
+        const confirmedToday = todayOrders.filter(order => order.payment_status === "paid")
+          .reduce((sum, order) => sum + (Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total || 0)), 0);
+        const expensesTotal = todayExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        const addFinanceCard = (label, value) => {
+          const card = document.createElement("div"); card.className = "stat-card";
+          const title = document.createElement("span"); title.textContent = label;
+          const amount = document.createElement("strong"); amount.textContent = value;
+          card.append(title, amount); summary.appendChild(card);
+        };
+        addFinanceCard("Cobros confirmados · pedidos creados hoy", money(confirmedToday));
+        addFinanceCard("Gastos registrados hoy", money(expensesTotal));
+        addFinanceCard("Saldo del día", money(confirmedToday - expensesTotal));
+
+        expensesList.replaceChildren();
+        if (!expenses.length) {
+          expensesList.textContent = "Todavía no registraste gastos.";
+        } else {
+          expenses.slice(0,50).forEach(expense => {
+            const row = document.createElement("article"); row.className = "order";
+            const detail = document.createElement("p");
+            detail.textContent = expense.expense_date + " · " + expense.category + " · " + expense.description + " — " + money(expense.amount);
+            const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Eliminar"; remove.style.background = "#b94d4d";
+            remove.addEventListener("click", async () => {
+              if (!confirm("¿Eliminar este gasto registrado?")) return;
+              remove.disabled = true;
+              try {
+                const response = await fetch("/api/admin/finance", { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: expense.id }) });
+                const result = await response.json(); if (!response.ok) throw new Error(result.error || "No se pudo eliminar.");
+                await loadFinance();
+              } catch (error) { alert(error.message); remove.disabled = false; }
+            });
+            row.append(detail, remove); expensesList.appendChild(row);
+          });
+        }
+
+        const costs = new Map(products.map(product => [String(product.name).trim().toLocaleLowerCase("es-AR"), product]));
+        const totals = new Map();
+        allOrders.filter(order => order.status === "delivered").forEach(order => {
+          let items = []; try { items = JSON.parse(order.items_json || "[]"); } catch {}
+          if (!Array.isArray(items)) return;
+          items.forEach(item => {
+            if (!item || typeof item !== "object") return;
+            const name = String(item.name || item.product_name || item.title || "Producto");
+            const quantity = Number(item.quantity ?? item.qty ?? 1);
+            const product = costs.get(name.trim().toLocaleLowerCase("es-AR"));
+            if (!product || product.cost === null || product.cost === undefined || !Number.isFinite(quantity) || quantity <= 0) return;
+            const current = totals.get(name) || { quantity: 0, cost: 0, price: Number(product.price || 0) };
+            current.quantity += quantity; current.cost += Number(product.cost) * quantity;
+            totals.set(name, current);
+          });
+        });
+        profitabilityList.replaceChildren();
+        if (!totals.size) {
+          profitabilityList.textContent = "Todavía no hay costos cargados o pedidos entregados para calcular la rentabilidad.";
+        } else {
+          [...totals.entries()].sort((a,b) => (b[1].quantity * b[1].price - b[1].cost) - (a[1].quantity * a[1].price - a[1].cost)).forEach(([name,data]) => {
+            const line = document.createElement("p");
+            line.textContent = name + " · " + data.quantity + " vendidos · Costo: " + money(data.cost) + " · Ganancia estimada: " + money(data.quantity * data.price - data.cost);
+            profitabilityList.appendChild(line);
+          });
+        }
+        message.textContent = "Datos financieros actualizados. Los importes son estimaciones según los costos que cargues.";
+      } catch (error) {
+        message.textContent = error.message || "No se pudieron cargar los datos financieros.";
+      }
+    }
+
+    document.getElementById("expenseDate").value = localBusinessDate();
+    document.getElementById("expenseForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = event.target.querySelector('button[type="submit"]');
+      const message = document.getElementById("financeMessage");
+      button.disabled = true; message.textContent = "Guardando gasto...";
+      try {
+        const response = await fetch("/api/admin/finance", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ description: document.getElementById("expenseDescription").value, category: document.getElementById("expenseCategory").value, amount: document.getElementById("expenseAmount").value, expense_date: document.getElementById("expenseDate").value }) });
+        const result = await response.json(); if (!response.ok) throw new Error(result.error || "No se pudo guardar el gasto.");
+        event.target.reset(); document.getElementById("expenseDate").value = localBusinessDate();
+        await loadFinance(); message.textContent = "Gasto registrado correctamente.";
       } catch (error) { message.textContent = error.message; }
       finally { button.disabled = false; }
     });
