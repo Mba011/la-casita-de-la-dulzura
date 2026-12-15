@@ -147,6 +147,28 @@
       font-size: 13px;
       color: #76645c;
     }
+
+    .admin-topbar{display:flex;align-items:center;gap:12px;position:sticky;top:10px;z-index:20}
+    .menu-toggle{width:48px;min-width:48px;height:46px;margin:0;padding:0;font-size:25px;background:#70594d}
+    .topbar-copy{flex:1;min-width:0}
+    .topbar-copy h1{margin:0;text-align:left;font-size:21px}
+    .topbar-copy p{margin:5px 0 0;text-align:left}
+    .admin-shell{position:relative}
+    .admin-sidebar{position:fixed;z-index:50;top:0;left:0;bottom:0;width:min(290px,85vw);padding:22px 16px;background:#fff;border-right:1px solid #eadbd4;box-shadow:8px 0 30px #0002;transform:translateX(-110%);transition:transform .22s ease;overflow-y:auto}
+    .admin-sidebar.open{transform:translateX(0)}
+    .sidebar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .sidebar-head strong{font-size:18px}
+    .sidebar-close{width:42px;margin:0;padding:8px;background:#f3e8e2;color:#49352d}
+    .nav-link{display:flex;align-items:center;gap:12px;width:100%;margin:7px 0;padding:14px 13px;text-align:left;background:transparent;color:#49352d;border-radius:12px}
+    .nav-link.active{background:#f8e9e1;color:#8d4f3d}
+    .sidebar-shade{position:fixed;inset:0;z-index:40;background:#24171066;opacity:0;pointer-events:none;transition:opacity .2s}
+    .sidebar-shade.open{opacity:1;pointer-events:auto}
+    .admin-section{scroll-margin-top:90px}
+    .admin-section.section-hidden{display:none}
+    @media(min-width:900px){
+      .container{max-width:1000px}
+      .admin-content{max-width:820px;margin:0 auto}
+    }
   </style>
 </head>
 
@@ -174,13 +196,13 @@
     </section>
 
     <section id="dashboard" class="hidden">
-      <div class="panel">
-        <h1>Panel de pedidos 🍰</h1>
-        <p class="message">Administración de La casita de la dulzura</p>
-
-        <button class="refresh" id="refreshButton">
-          Actualizar pedidos
-        </button>
+      <div class="panel admin-topbar">
+        <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+        <div class="topbar-copy">
+          <h1>Panel de administración 🍰</h1>
+          <p class="message">La casita de la dulzura</p>
+        </div>
+        <button class="refresh" id="refreshButton" style="width:auto;margin:0;padding:11px 13px">↻</button>
         <button id="enableNotifications">
   🔔 Activar notificaciones
 </button>
@@ -190,7 +212,19 @@
         <p class="message" id="ordersMessage"></p>
       </div>
 
-      <section class="panel" id="productsAdminPanel">
+      <div class="sidebar-shade" id="sidebarShade"></div>
+      <aside class="admin-sidebar" id="adminSidebar" aria-label="Menú de administración">
+        <div class="sidebar-head"><strong>La casita 🍰</strong><button type="button" class="sidebar-close" id="menuClose" aria-label="Cerrar menú">✕</button></div>
+        <button type="button" class="nav-link active" data-section="statsPanel"><span>📊</span> Resumen</button>
+        <button type="button" class="nav-link" data-section="ordersPanel"><span>🧾</span> Pedidos</button>
+        <button type="button" class="nav-link" data-section="productsAdminPanel"><span>🧁</span> Productos</button>
+        <button type="button" class="nav-link" data-section="customersPanel"><span>👥</span> Clientes</button>
+        <button type="button" class="nav-link" data-section="salesReportsPanel"><span>📈</span> Informes de ventas</button>
+        <div style="border-top:1px solid #eadbd4;margin:18px 0 10px"></div>
+        <button type="button" class="nav-link" id="sidebarRefresh"><span>↻</span> Actualizar datos</button>
+      </aside>
+      <div class="admin-content">
+      <section class="panel admin-section section-hidden" id="productsAdminPanel">
         <h2>Administrar productos 🧁</h2>
         <p class="message">Agregá productos o modificá nombres, precios, descripciones y fotos. Los cambios se reflejan en la tienda.</p>
         <form id="newProductForm">
@@ -204,15 +238,15 @@
         <div id="adminProductsList"></div>
       </section>
 
-      <section class="panel">
-        <h2>Estadísticas de la tienda 📊</h2>
+      <section class="panel admin-section" id="statsPanel">
+        <h2>Resumen y estadísticas 📊</h2>
         <div id="statsMessage" class="message">Cargando estadísticas...</div>
         <div id="statsGrid" class="stats-grid"></div>
         <h3 style="margin-top:22px">Productos más vendidos 🏆</h3>
         <div id="topProducts" class="message">Todavía no hay ventas entregadas para mostrar.</div>
       </section>
 
-      <section class="panel" id="salesReportsPanel">
+      <section class="panel admin-section section-hidden" id="salesReportsPanel">
         <h2>Informes de ventas 📈</h2>
         <p class="message">Los ingresos y productos se calculan con pedidos entregados. Elegí el período para consultar los resultados.</p>
         <div class="filters-grid">
@@ -237,7 +271,7 @@
         <div id="reportPayments" class="message"></div>
       </section>
 
-      <section class="panel" id="customersPanel">
+      <section class="panel admin-section section-hidden" id="customersPanel">
         <h2>Clientes 👥</h2>
         <p class="message">Resumen de compras por cliente. El gasto acumulado cuenta únicamente pedidos entregados.</p>
         <input id="customerSearch" type="search" placeholder="Buscar por nombre o teléfono" aria-label="Buscar clientes">
@@ -245,7 +279,7 @@
         <div id="customersList"></div>
       </section>
 
-      <section class="panel">
+      <section class="panel admin-section section-hidden" id="ordersPanel">
         <h2>Historial de pedidos 🗂️</h2>
         <p class="message">Filtrá los pedidos por estado o por fecha de creación.</p>
         <div class="filters-grid">
@@ -275,6 +309,7 @@
         <p id="filterMessage" class="message"></p>
       </section>
       <div id="ordersList"></div>
+      </div>
     </section>
 
   </main>
@@ -289,6 +324,34 @@
     const ordersMessage = document.getElementById("ordersMessage");
     const ordersList = document.getElementById("ordersList");
     let allOrders = [];
+
+    const adminSidebar = document.getElementById("adminSidebar");
+    const sidebarShade = document.getElementById("sidebarShade");
+    const menuToggle = document.getElementById("menuToggle");
+    function setMenuOpen(open) {
+      adminSidebar.classList.toggle("open", open);
+      sidebarShade.classList.toggle("open", open);
+      menuToggle.setAttribute("aria-expanded", String(open));
+    }
+    function showAdminSection(sectionId) {
+      document.querySelectorAll(".admin-section").forEach(section => {
+        section.classList.toggle("section-hidden", section.id !== sectionId);
+      });
+      document.querySelectorAll(".nav-link[data-section]").forEach(button => {
+        button.classList.toggle("active", button.dataset.section === sectionId);
+      });
+      setMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    menuToggle.addEventListener("click", () => setMenuOpen(!adminSidebar.classList.contains("open")));
+    document.getElementById("menuClose").addEventListener("click", () => setMenuOpen(false));
+    sidebarShade.addEventListener("click", () => setMenuOpen(false));
+    document.querySelectorAll(".nav-link[data-section]").forEach(button => {
+      button.addEventListener("click", () => showAdminSection(button.dataset.section));
+    });
+    document.getElementById("sidebarRefresh").addEventListener("click", () => {
+      loadOrders(); loadStats(); loadAdminProducts(); setMenuOpen(false);
+    });
 
     function showDashboard() {
       loginPanel.classList.add("hidden");
