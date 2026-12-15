@@ -190,6 +190,20 @@
         <p class="message" id="ordersMessage"></p>
       </div>
 
+      <section class="panel" id="productsAdminPanel">
+        <h2>Administrar productos 🧁</h2>
+        <p class="message">Agregá productos o modificá nombres, precios, descripciones y fotos. Los cambios se reflejan en la tienda.</p>
+        <form id="newProductForm">
+          <input id="newProductName" maxlength="100" placeholder="Nombre del producto" required>
+          <input id="newProductPrice" type="number" min="0" step="1" placeholder="Precio en pesos (vacío = consultar)">
+          <input id="newProductImage" maxlength="1000" placeholder="Foto: nombre de archivo o URL">
+          <input id="newProductDescription" maxlength="500" placeholder="Descripción (opcional)">
+          <button type="submit">Agregar producto</button>
+        </form>
+        <p id="productsAdminMessage" class="message" aria-live="polite"></p>
+        <div id="adminProductsList"></div>
+      </section>
+
       <section class="panel">
         <h2>Estadísticas de la tienda 📊</h2>
         <div id="statsMessage" class="message">Cargando estadísticas...</div>
@@ -281,6 +295,7 @@
       dashboard.classList.remove("hidden");
       loadOrders();
       loadStats();
+      loadAdminProducts();
       updatePushStatus();
     }
 
@@ -583,6 +598,105 @@
 
       return card;
     }
+
+    async function loadAdminProducts() {
+      const message = document.getElementById("productsAdminMessage");
+      const list = document.getElementById("adminProductsList");
+      message.textContent = "Cargando productos...";
+      list.replaceChildren();
+      try {
+        const response = await fetch("/api/admin/products", { credentials: "same-origin" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "No se pudieron cargar los productos.");
+        renderAdminProducts(result.products || []);
+        message.textContent = "Productos: " + (result.products || []).length;
+      } catch (error) { message.textContent = error.message; }
+    }
+
+    function renderAdminProducts(products) {
+      const list = document.getElementById("adminProductsList");
+      list.replaceChildren();
+      products.forEach(product => {
+        const card = document.createElement("article");
+        card.className = "order";
+        const name = document.createElement("input");
+        name.value = product.name; name.maxLength = 100; name.setAttribute("aria-label", "Nombre del producto");
+        const price = document.createElement("input");
+        price.type = "number"; price.min = "0"; price.step = "1";
+        price.placeholder = "Precio a consultar"; price.value = product.price === null ? "" : product.price;
+        price.setAttribute("aria-label", "Precio en pesos");
+        const image = document.createElement("input");
+        image.value = product.image || ""; image.maxLength = 1000; image.placeholder = "Nombre de archivo o URL de foto";
+        image.setAttribute("aria-label", "Foto del producto");
+        const description = document.createElement("input");
+        description.value = product.description || ""; description.maxLength = 500; description.placeholder = "Descripción (opcional)";
+        description.setAttribute("aria-label", "Descripción");
+        const activeLabel = document.createElement("label");
+        activeLabel.style.display = "flex"; activeLabel.style.alignItems = "center"; activeLabel.style.gap = "8px";
+        const active = document.createElement("input");
+        active.type = "checkbox"; active.checked = Number(product.active) === 1; active.style.width = "auto";
+        activeLabel.append(active, document.createTextNode("Visible en la tienda"));
+        const save = document.createElement("button");
+        save.textContent = "Guardar cambios";
+        save.addEventListener("click", async () => {
+          save.disabled = true;
+          try {
+            const response = await fetch("/api/admin/products", {
+              method: "PUT", credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: product.id, name: name.value, price: price.value, image: image.value, description: description.value, active: active.checked })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "No se pudo guardar.");
+            await loadAdminProducts();
+            alert("Producto actualizado. La tienda ya puede mostrar los cambios.");
+          } catch (error) { alert(error.message); save.disabled = false; }
+        });
+        const remove = document.createElement("button");
+        remove.type = "button"; remove.textContent = "Eliminar producto"; remove.style.background = "#b94d4d";
+        remove.addEventListener("click", async () => {
+          if (!confirm("¿Eliminar «" + product.name + "» de la tienda? Los pedidos anteriores conservarán su detalle.")) return;
+          remove.disabled = true;
+          try {
+            const response = await fetch("/api/admin/products", {
+              method: "DELETE", credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: product.id })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "No se pudo eliminar.");
+            await loadAdminProducts();
+          } catch (error) { alert(error.message); remove.disabled = false; }
+        });
+        card.append(name, price, image, description, activeLabel, save, remove);
+        list.appendChild(card);
+      });
+    }
+
+    document.getElementById("newProductForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = event.target.querySelector('button[type="submit"]');
+      const message = document.getElementById("productsAdminMessage");
+      button.disabled = true; message.textContent = "Guardando producto...";
+      try {
+        const response = await fetch("/api/admin/products", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: document.getElementById("newProductName").value,
+            price: document.getElementById("newProductPrice").value,
+            image: document.getElementById("newProductImage").value,
+            description: document.getElementById("newProductDescription").value
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "No se pudo agregar el producto.");
+        event.target.reset();
+        await loadAdminProducts();
+        message.textContent = "¡Producto agregado correctamente!";
+      } catch (error) { message.textContent = error.message; }
+      finally { button.disabled = false; }
+    });
 
     async function loadStats() {
       const message = document.getElementById("statsMessage");
