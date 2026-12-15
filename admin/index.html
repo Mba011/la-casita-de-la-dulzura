@@ -343,6 +343,32 @@
       addText(card, "h3", "Pedido #" + order.id);
       addText(card, "p", "Cliente: " + order.customer_name);
 
+      if (order.customer_phone) {
+        const phoneDigits = String(order.customer_phone).replace(/\\D/g, "");
+        let whatsappNumber = phoneDigits;
+        if (whatsappNumber.startsWith("0")) whatsappNumber = whatsappNumber.slice(1);
+        if (whatsappNumber.startsWith("54") && !whatsappNumber.startsWith("549")) {
+          whatsappNumber = "549" + whatsappNumber.slice(2);
+        } else if (!whatsappNumber.startsWith("54")) {
+          whatsappNumber = "549" + whatsappNumber;
+        }
+        addText(card, "p", "Teléfono: " + order.customer_phone);
+        const whatsapp = document.createElement("a");
+        whatsapp.href = "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent("Hola, te contactamos de La casita de la dulzura por tu pedido #" + order.id + ".");
+        whatsapp.textContent = "Contactar por WhatsApp";
+        whatsapp.target = "_blank";
+        whatsapp.rel = "noopener noreferrer";
+        whatsapp.style.display = "inline-block";
+        whatsapp.style.padding = "10px 15px";
+        whatsapp.style.margin = "5px 0 12px";
+        whatsapp.style.borderRadius = "20px";
+        whatsapp.style.background = "#25D366";
+        whatsapp.style.color = "white";
+        whatsapp.style.fontWeight = "bold";
+        whatsapp.style.textDecoration = "none";
+        card.appendChild(whatsapp);
+      }
+
       const fulfillment = order.fulfillment === "delivery"
         ? "Delivery"
         : "Retiro";
