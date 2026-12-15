@@ -28,7 +28,7 @@ export async function onRequestPost({ request, env }) {
 
     const deliveryDate = String(order.delivery_date || "");
     const deliveryTime = String(order.delivery_time || "");
-    const dateMatch = /^\\d{4}-\\d{2}-\\d{2}$/.test(deliveryDate);
+    const dateMatch = /^\d{4}-\d{2}-\d{2}$/.test(deliveryDate);
     const parsedDate = dateMatch ? new Date(deliveryDate + "T12:00:00Z") : null;
     if (!dateMatch || !parsedDate || parsedDate.toISOString().slice(0, 10) !== deliveryDate) {
       return Response.json({ error: "Elegí una fecha válida para el pedido." }, { status: 400 });
@@ -36,7 +36,7 @@ export async function onRequestPost({ request, env }) {
     if (parsedDate.getUTCDay() === 0) {
       return Response.json({ error: "Los domingos no realizamos entregas ni retiros." }, { status: 400 });
     }
-    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(deliveryTime) || deliveryTime < "09:00" || deliveryTime > "20:00") {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(deliveryTime) || deliveryTime < "09:00" || deliveryTime > "20:00") {
       return Response.json({ error: "El horario debe estar entre las 09:00 y las 20:00." }, { status: 400 });
     }
     const localParts = new Intl.DateTimeFormat("en-CA", {
