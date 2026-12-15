@@ -403,9 +403,13 @@
       try {
         const response = await fetch("/api/logout", {
           method: "POST",
-          credentials: "same-origin"
+          credentials: "same-origin",
+          cache: "no-store"
         });
-        if (!response.ok) throw new Error("No se pudo cerrar la sesión.");
+        if (!response.ok) {
+          const detail = await response.text().catch(() => "");
+          throw new Error(detail || `No se pudo cerrar la sesión (error ${response.status}).`);
+        }
         setMenuOpen(false);
         dashboard.classList.add("hidden");
         loginPanel.classList.remove("hidden");
