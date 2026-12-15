@@ -72,7 +72,7 @@ export async function onRequestPost({ request, env }) {
     }, 0);
     const isDelivery = order.fulfillment === "Delivery";
     const weekday = parsedDate.getUTCDay();
-    const deliveryFee = isDelivery && (weekday === 5 || weekday === 6) ? 3000 : 0;
+    const deliveryFee = isDelivery && (weekday === 5 || weekday === 6) ? 1500 : 0;
     const orderTotal = itemsSubtotal + deliveryFee;
     const paymentOption = order.payment_option === "deposit" && itemCount >= 3
       ? "deposit"
