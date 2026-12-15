@@ -22,6 +22,7 @@ label{display:block;font-weight:bold;margin:12px 0 5px}input,select,textarea{wid
 textarea{min-height:75px} .muted{color:#8e727e;font-size:13px}.empty{text-align:center;color:#8e727e}
 footer{text-align:center;padding:28px;color:#8e727e}
 .confirmation{margin-top:22px;padding:20px;background:white;border:2px solid #e98cae;border-radius:18px;text-align:center}.confirmation code{display:block;overflow-wrap:anywhere;font-size:17px;font-weight:bold;background:#fff4f7;padding:12px;border-radius:10px;margin:12px 0}.confirmation img{width:190px;height:190px;object-fit:contain;margin:12px auto;display:block}.confirmation a{color:#b84f79;overflow-wrap:anywhere}
+ .schedule-picker{margin:16px 0;padding:16px;background:#fff9fb;border:1px solid #f2d5df;border-radius:16px}.calendar-box{background:#fff;border:1px solid #f0dce3;border-radius:14px;padding:12px}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;text-transform:capitalize}.calendar-head button{width:36px;height:34px;padding:0;font-size:22px;line-height:1}.calendar-head button:disabled{opacity:.3;cursor:not-allowed}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.calendar-weekdays{font-size:12px;font-weight:bold;color:#987783;margin-bottom:7px}.calendar-day{padding:9px 0;border-radius:10px;background:#fff0f5;color:var(--dark);min-width:0}.calendar-day:disabled{background:#f5f2f3;color:#c7b9bf;cursor:not-allowed}.calendar-day.selected,.time-slot.selected{background:var(--dark);color:white}.calendar-empty{min-height:36px}.schedule-selected{font-weight:bold;text-align:center;margin:12px 0;color:#a84d70;text-transform:capitalize}.time-title{margin-top:16px}.time-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.time-slot{background:#fff0f5;color:var(--dark);border:1px solid #f0d1dd;padding:11px 5px;border-radius:11px}.time-slot.selected{border-color:var(--dark)}.schedule-note{line-height:1.5;margin-top:12px}@media(min-width:600px){.time-slots{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -39,8 +40,20 @@ footer{text-align:center;padding:28px;color:#8e727e}
 <label for="name">Tu nombre</label><input id="name" required placeholder="¿Cómo te llamás?">
 <label for="method">¿Cómo querés recibirlo?</label><select id="method"><option value="Retiro">Retiro</option><option value="Delivery">Delivery</option></select>
 <div id="addressWrap" hidden><label for="address">Dirección de entrega</label><input id="address" placeholder="Calle y número, barrio"></div>
-<label for="date">Fecha</label><input id="date" type="date" required>
-<label for="time" id="timeLabel">Horario preferido</label><input id="time" type="time" required>
+<div class="schedule-picker">
+  <label>¿Qué día te queda cómodo?</label>
+  <div class="calendar-box">
+    <div class="calendar-head"><button type="button" id="prevMonth" aria-label="Mes anterior">‹</button><strong id="calendarMonth"></strong><button type="button" id="nextMonth" aria-label="Mes siguiente">›</button></div>
+    <div class="calendar-grid calendar-weekdays"><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sa</span><span>Do</span></div>
+    <div class="calendar-grid" id="calendarDays"></div>
+  </div>
+  <p class="schedule-selected" id="selectedDateText">Elegí una fecha en el calendario</p>
+  <input id="date" type="hidden">
+  <label class="time-title">Elegí un horario</label>
+  <div id="timeSlots" class="time-slots"><p class="muted">Primero seleccioná una fecha.</p></div>
+  <input id="time" type="hidden">
+  <p class="muted schedule-note">Lun. a vie. de 09:00 a 20:00 · Sáb. de 10:00 a 18:00 · Domingos cerrado.</p>
+</div>
 <label for="notes">Aclaraciones (opcional)</label><textarea id="notes" placeholder="Dejanos un comentario..."></textarea>
 <p class="muted">Tu pedido se enviará directamente a nuestra tienda.</p>
 <button type="submit">Confirmar pedido</button>
@@ -121,15 +134,52 @@ products.forEach((p,i)=>{const card=document.createElement("article");card.class
 function renderCart(){const el=document.getElementById("cart");el.innerHTML="";let total=0,count=0;Object.keys(cart).forEach(k=>{const p=products[k],q=cart[k];if(q<=0){delete cart[k];return}total+=p.price*q;count+=q;const row=document.createElement("div");row.className="cartrow";row.innerHTML='<span>'+p.name+'<br><small>'+money(p.price)+' c/u</small></span><span class="qty"><button type="button" aria-label="Quitar uno">−</button> '+q+' <button type="button" aria-label="Agregar uno">+</button></span>';const bs=row.querySelectorAll("button");bs[0].onclick=()=>{cart[k]--;renderCart()};bs[1].onclick=()=>{cart[k]++;renderCart()};el.appendChild(row)});if(!count)el.innerHTML='<p class="empty">Todavía no agregaste productos.</p>';document.getElementById("total").textContent="Total: "+money(total);const depositNotice=document.getElementById("depositNotice");const choiceWrap=document.getElementById("paymentChoiceWrap");if(count>=3){depositNotice.hidden=false;depositNotice.innerHTML='<strong>Podés elegir cómo pagar</strong><br>Pago completo: '+money(total)+'<br>Seña del 40%: '+money(Math.round(total*0.40))+'<br>Saldo restante: '+money(total-Math.round(total*0.40));choiceWrap.hidden=false}else{depositNotice.hidden=true;depositNotice.textContent="";choiceWrap.hidden=true;document.getElementById("paymentChoice").value="full"}}
 const dateInput=document.getElementById("date");
 const timeInput=document.getElementById("time");
+const calendarDays=document.getElementById("calendarDays");
+const todayString=localDateString();
+let calendarMonth=new Date(todayString+"T12:00:00");
+calendarMonth.setDate(1);
 function localDateString(date=new Date()){const y=date.getFullYear();const m=String(date.getMonth()+1).padStart(2,"0");const d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
-function isSunday(value){return new Date(value+"T12:00:00").getDay()===0;}
-function nextAvailableDate(value){const date=new Date(value+"T12:00:00");while(date.getDay()===0)date.setDate(date.getDate()+1);return localDateString(date);}
-dateInput.min=localDateString();
-dateInput.value=nextAvailableDate(dateInput.min);
-dateInput.addEventListener("change",()=>{if(!dateInput.value)return;if(isSunday(dateInput.value)){alert("Los domingos no realizamos entregas ni retiros. Elegí de lunes a sábado.");dateInput.value="";return;}updateTimeLimits();});
-function updateTimeLimits(){const today=localDateString();const saturday=dateInput.value&&new Date(dateInput.value+"T12:00:00").getDay()===6;const opening=saturday?"10:00":"09:00";const closing=saturday?"18:00":"20:00";const earliest=dateInput.value===today?new Date():null;let minTime=opening;if(earliest){const h=String(earliest.getHours()).padStart(2,"0");const m=String(earliest.getMinutes()).padStart(2,"0");const now=h+":"+m;if(now>minTime)minTime=now;}timeInput.min=minTime;timeInput.max=closing;document.getElementById("timeLabel").textContent="Horario preferido ("+opening+" a "+closing+")";if(timeInput.value&&(timeInput.value<timeInput.min||timeInput.value>timeInput.max))timeInput.value="";}
-document.getElementById("method").onchange=e=>{const isDelivery=e.target.value==="Delivery";document.getElementById("addressWrap").hidden=!isDelivery;document.getElementById("address").required=isDelivery;updateTimeLimits();};
-updateTimeLimits();
+function renderCalendar(){
+  const year=calendarMonth.getFullYear(),month=calendarMonth.getMonth();
+  document.getElementById("calendarMonth").textContent=calendarMonth.toLocaleDateString("es-AR",{month:"long",year:"numeric"});
+  document.getElementById("prevMonth").disabled=year===new Date(todayString+"T12:00:00").getFullYear()&&month===new Date(todayString+"T12:00:00").getMonth();
+  calendarDays.innerHTML="";
+  const firstDay=new Date(year,month,1).getDay();
+  const offset=(firstDay+6)%7;
+  const days=new Date(year,month+1,0).getDate();
+  for(let i=0;i<offset;i++){const blank=document.createElement("span");blank.className="calendar-empty";calendarDays.appendChild(blank);}
+  for(let day=1;day<=days;day++){
+    const date=new Date(year,month,day,12),value=localDateString(date),disabled=value<todayString||date.getDay()===0;
+    const btn=document.createElement("button");btn.type="button";btn.textContent=day;btn.className="calendar-day";
+    if(disabled)btn.disabled=true;
+    if(value===dateInput.value)btn.classList.add("selected");
+    btn.onclick=()=>{dateInput.value=value;timeInput.value="";document.getElementById("selectedDateText").textContent="Fecha elegida: "+date.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});renderCalendar();renderTimeSlots();};
+    calendarDays.appendChild(btn);
+  }
+}
+function renderTimeSlots(){
+  const wrap=document.getElementById("timeSlots");wrap.innerHTML="";
+  if(!dateInput.value){wrap.innerHTML='<p class="muted">Primero seleccioná una fecha.</p>';return;}
+  const selected=new Date(dateInput.value+"T12:00:00"),saturday=selected.getDay()===6;
+  const opening=saturday?10:9,closing=saturday?18:20;
+  const now=new Date(),isToday=dateInput.value===todayString;
+  let available=0;
+  for(let hour=opening;hour<=closing;hour++){
+    const value=String(hour).padStart(2,"0")+":00";
+    if(isToday&&value< String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"))continue;
+    available++;
+    const btn=document.createElement("button");btn.type="button";btn.className="time-slot";btn.textContent=value;
+    if(timeInput.value===value)btn.classList.add("selected");
+    btn.onclick=()=>{timeInput.value=value;renderTimeSlots();};
+    wrap.appendChild(btn);
+  }
+  if(!available)wrap.innerHTML='<p class="muted">Ya no quedan horarios disponibles para hoy. Elegí otro día.</p>';
+}
+document.getElementById("prevMonth").onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);renderCalendar();};
+document.getElementById("nextMonth").onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);renderCalendar();};
+document.getElementById("method").onchange=e=>{const isDelivery=e.target.value==="Delivery";document.getElementById("addressWrap").hidden=!isDelivery;document.getElementById("address").required=isDelivery;};
+renderCalendar();
+renderTimeSlots();
   
 document.getElementById("copyTrackingCode").onclick = async () => {
   const code = document.getElementById("trackingCode").textContent;
@@ -143,6 +193,8 @@ document.getElementById("copyTrackingCode").onclick = async () => {
 
 document.getElementById("orderForm").onsubmit = async e => {
   e.preventDefault();
+
+  if (!dateInput.value || !timeInput.value) { alert("Elegí una fecha y un horario para tu pedido."); return; }
 
   if (!Object.keys(cart).length) {
     alert("Agregá al menos un producto al carrito.");
