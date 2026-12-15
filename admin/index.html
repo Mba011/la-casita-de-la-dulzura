@@ -4,32 +4,32 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administración - La casita de la dulzura</title>
+
   <style>
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
       padding: 20px;
       font-family: Arial, sans-serif;
       background: #fff7f0;
       color: #49352d;
     }
 
-    .panel {
-      width: 100%;
-      max-width: 380px;
-      padding: 28px;
-      background: white;
-      border-radius: 18px;
-      box-shadow: 0 5px 25px #00000012;
-      text-align: center;
+    .container {
+      max-width: 750px;
+      margin: 25px auto;
     }
 
-    h1 { font-size: 24px; }
-    p { color: #76645c; }
+    .panel {
+      background: white;
+      padding: 25px;
+      border-radius: 18px;
+      box-shadow: 0 5px 25px #00000012;
+      margin-bottom: 20px;
+    }
+
+    h1, h2 { text-align: center; }
 
     input, button {
       width: 100%;
@@ -39,9 +39,7 @@
       font-size: 16px;
     }
 
-    input {
-      border: 1px solid #d8c8bf;
-    }
+    input { border: 1px solid #d8c8bf; }
 
     button {
       border: 0;
@@ -53,38 +51,100 @@
 
     button:disabled { opacity: .6; }
 
-    #message {
-      min-height: 22px;
-      font-size: 14px;
+    .hidden { display: none; }
+
+    .message {
+      text-align: center;
+      color: #76645c;
     }
+
+    .order {
+      background: white;
+      border-radius: 14px;
+      padding: 18px;
+      margin: 15px 0;
+      box-shadow: 0 3px 12px #00000010;
+      border-left: 5px solid #c99a65;
+    }
+
+    .order h3 { margin-top: 0; }
+
+    .order p { line-height: 1.5; }
+
+    .status {
+      font-weight: bold;
+      color: #9b5945;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .actions button { flex: 1; }
+
+    .accept { background: #43865a; }
+    .reject { background: #b94d4d; }
+
+    .refresh { background: #70594d; }
   </style>
 </head>
+
 <body>
-  <main class="panel">
-    <h1>La casita de la dulzura</h1>
-    <p>Panel de administración</p>
+  <main class="container">
 
-    <form id="loginForm">
-      <input
-        id="password"
-        type="password"
-        placeholder="Contraseña de administrador"
-        required
-        autocomplete="current-password"
-      >
-      <button id="loginButton" type="submit">
-        Iniciar sesión
-      </button>
-    </form>
+    <section class="panel" id="loginPanel">
+      <h1>La casita de la dulzura</h1>
+      <p class="message">Panel de administración</p>
 
-    <p id="message" role="status"></p>
+      <form id="loginForm">
+        <input
+          id="password"
+          type="password"
+          placeholder="Contraseña de administrador"
+          required
+          autocomplete="current-password"
+        >
+        <button id="loginButton" type="submit">
+          Iniciar sesión
+        </button>
+      </form>
+
+      <p class="message" id="loginMessage"></p>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <div class="panel">
+        <h1>Panel de pedidos 🍰</h1>
+        <p class="message">Administración de La casita de la dulzura</p>
+
+        <button class="refresh" id="refreshButton">
+          Actualizar pedidos
+        </button>
+
+        <p class="message" id="ordersMessage"></p>
+      </div>
+
+      <div id="ordersList"></div>
+    </section>
+
   </main>
 
   <script>
-    const form = document.getElementById("loginForm");
+    const loginPanel = document.getElementById("loginPanel");
+    const dashboard = document.getElementById("dashboard");
+    const loginForm = document.getElementById("loginForm");
     const password = document.getElementById("password");
-    const button = document.getElementById("loginButton");
-    const message = document.getElementById("message");
+    const loginButton = document.getElementById("loginButton");
+    const loginMessage = document.getElementById("loginMessage");
+    const ordersMessage = document.getElementById("ordersMessage");
+    const ordersList = document.getElementById("ordersList");
+
+    function showDashboard() {
+      loginPanel.classList.add("hidden");
+      dashboard.classList.remove("hidden");
+      loadOrders();
+    }
 
     async function checkSession() {
       try {
@@ -93,42 +153,246 @@
         });
 
         if (response.ok) {
-          message.textContent = "Sesión iniciada correctamente.";
-          form.hidden = true;
+          showDashboard();
         }
       } catch {
-        message.textContent = "No se pudo comprobar la sesión.";
+        loginMessage.textContent =
+          "No se pudo comprobar la sesión.";
       }
     }
 
-    form.addEventListener("submit", async event => {
+    loginForm.addEventListener("submit", async event => {
       event.preventDefault();
-      button.disabled = true;
-      message.textContent = "Comprobando contraseña...";
+
+      loginButton.disabled = true;
+      loginMessage.textContent = "Comprobando contraseña...";
 
       try {
         const response = await fetch("/api/login", {
           method: "POST",
           credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password: password.value })
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            password: password.value
+          })
         });
 
         const result = await response.json();
 
         if (!response.ok) {
-          throw new Error(result.error || "Contraseña incorrecta.");
+          throw new Error(
+            result.error || "Contraseña incorrecta."
+          );
         }
 
         password.value = "";
-        await checkSession();
+        showDashboard();
 
       } catch (error) {
-        message.textContent = error.message;
+        loginMessage.textContent = error.message;
       } finally {
-        button.disabled = false;
+        loginButton.disabled = false;
       }
     });
+
+    function addText(parent, tag, content) {
+      const element = document.createElement(tag);
+      element.textContent = content;
+      parent.appendChild(element);
+      return element;
+    }
+
+    function money(value) {
+      return Number(value || 0).toLocaleString("es-AR", {
+        style: "currency",
+        currency: "ARS",
+        maximumFractionDigits: 2
+      });
+    }
+
+    function renderOrder(order) {
+      const card = document.createElement("article");
+      card.className = "order";
+
+      addText(card, "h3", "Pedido #" + order.id);
+      addText(card, "p", "Cliente: " + order.customer_name);
+
+      const fulfillment = order.fulfillment === "delivery"
+        ? "Delivery"
+        : "Retiro";
+
+      addText(card, "p", "Modalidad: " + fulfillment);
+
+      if (order.address) {
+        addText(card, "p", "Dirección: " + order.address);
+      }
+
+      if (order.delivery_date) {
+        addText(card, "p", "Fecha: " + order.delivery_date);
+      }
+
+      if (order.delivery_time) {
+        addText(card, "p", "Horario: " + order.delivery_time);
+      }
+
+      addText(card, "h4", "Productos:");
+
+      let items = [];
+
+      try {
+        items = JSON.parse(order.items_json || "[]");
+      } catch {
+        items = [];
+      }
+
+      if (Array.isArray(items)) {
+        items.forEach(item => {
+          if (typeof item === "string") {
+            addText(card, "p", "• " + item);
+          } else {
+            const name =
+              item.name || item.product_name ||
+              item.title || "Producto";
+
+            const quantity =
+              item.quantity ?? item.qty ?? 1;
+
+            addText(card, "p", "• " + name + " x " + quantity);
+          }
+        });
+      }
+
+      addText(card, "p", "Total: " + money(order.total));
+      addText(card, "p", "Seña: " + money(order.deposit));
+
+      if (order.notes) {
+        addText(card, "p", "Aclaraciones: " + order.notes);
+      }
+
+      const status = order.status || "pending";
+
+      const statusText = {
+        pending: "Pendiente",
+        accepted: "Aceptado",
+        rejected: "Rechazado"
+      };
+
+      addText(
+        card,
+        "p",
+        "Estado: " + (statusText[status] || status)
+      ).className = "status";
+
+      if (order.created_at) {
+        addText(card, "small", "Recibido: " + order.created_at);
+      }
+
+      if (status === "pending") {
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        const accept = document.createElement("button");
+        accept.className = "accept";
+        accept.textContent = "Aceptar";
+
+        const reject = document.createElement("button");
+        reject.className = "reject";
+        reject.textContent = "Rechazar";
+
+        accept.addEventListener("click", () => {
+          updateOrder(order.id, "accepted", actions);
+        });
+
+        reject.addEventListener("click", () => {
+          updateOrder(order.id, "rejected", actions);
+        });
+
+        actions.append(accept, reject);
+        card.appendChild(actions);
+      }
+
+      return card;
+    }
+
+    async function loadOrders() {
+      ordersMessage.textContent = "Cargando pedidos...";
+      ordersList.replaceChildren();
+
+      try {
+        const response = await fetch("/api/admin/orders", {
+          credentials: "same-origin"
+        });
+
+        if (response.status === 401) {
+          dashboard.classList.add("hidden");
+          loginPanel.classList.remove("hidden");
+          loginMessage.textContent =
+            "La sesión venció. Iniciá sesión nuevamente.";
+          return;
+        }
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.error || "No se pudieron cargar los pedidos."
+          );
+        }
+
+        if (!result.orders || result.orders.length === 0) {
+          ordersMessage.textContent = "Todavía no hay pedidos.";
+          return;
+        }
+
+        ordersMessage.textContent =
+          "Pedidos encontrados: " + result.orders.length;
+
+        result.orders.forEach(order => {
+          ordersList.appendChild(renderOrder(order));
+        });
+
+      } catch (error) {
+        ordersMessage.textContent = error.message;
+      }
+    }
+
+    async function updateOrder(id, status, actions) {
+      const buttons = actions.querySelectorAll("button");
+      buttons.forEach(button => button.disabled = true);
+
+      try {
+        const response = await fetch("/api/admin/orders", {
+          method: "PATCH",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            order_id: id,
+            status: status
+          })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.error || "No se pudo actualizar el pedido."
+          );
+        }
+
+        await loadOrders();
+
+      } catch (error) {
+        alert(error.message);
+        buttons.forEach(button => button.disabled = false);
+      }
+    }
+
+    document.getElementById("refreshButton")
+      .addEventListener("click", loadOrders);
 
     checkSession();
   </script>
