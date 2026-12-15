@@ -828,6 +828,33 @@
         addText(card, "small", "Recibido: " + order.created_at);
       }
 
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "reject";
+      deleteButton.textContent = "🗑️ Eliminar pedido";
+      deleteButton.style.marginTop = "8px";
+      deleteButton.addEventListener("click", async () => {
+        if (!confirm("¿Seguro que querés eliminar definitivamente el pedido #" + order.id + "? También se eliminará su opinión asociada y dejará de contar en las estadísticas. Esta acción no se puede deshacer.")) return;
+        deleteButton.disabled = true;
+        deleteButton.textContent = "Eliminando...";
+        try {
+          const response = await fetch("/api/admin/orders", {
+            method: "DELETE",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ order_id: order.id })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "No se pudo eliminar el pedido.");
+          await loadOrders();
+          await loadStats();
+        } catch (error) {
+          alert(error.message);
+          deleteButton.disabled = false;
+          deleteButton.textContent = "🗑️ Eliminar pedido";
+        }
+      });
+      card.appendChild(deleteButton);
+
       if (status === "pending") {
         const actions = document.createElement("div");
         actions.className = "actions";
