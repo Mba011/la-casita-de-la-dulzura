@@ -691,6 +691,7 @@
       menuToggle.setAttribute("aria-expanded", String(open));
     }
     function showAdminSection(sectionId) {
+      if (sectionId === "financePanel") loadFinance();
       document.querySelectorAll(".admin-section").forEach(section => {
         section.classList.toggle("section-hidden", section.id !== sectionId);
       });
