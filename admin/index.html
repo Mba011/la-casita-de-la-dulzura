@@ -271,7 +271,12 @@
       }
 
       addText(card, "p", "Total: " + money(order.total));
-      addText(card, "p", "Seña: " + money(order.deposit));
+      const choseDeposit = Number(order.deposit) > 0;
+      addText(card, "p", "Forma de pago: " + (choseDeposit ? "Seña del 40%" : "Pago completo"));
+      addText(card, "p", "Importe a transferir: " + money(choseDeposit ? order.deposit : order.total));
+      if (choseDeposit) {
+        addText(card, "p", "Saldo restante: " + money(Number(order.total) - Number(order.deposit)));
+      }
 
       if (order.notes) {
         addText(card, "p", "Aclaraciones: " + order.notes);
