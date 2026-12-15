@@ -5,8 +5,10 @@ function fromBase64Url(value) {
   return Uint8Array.from(atob(padded), c => c.charCodeAt(0));
 }
 
-export async function onRequest({ request, env }, next) {
+export async function onRequest(context) {
   try {
+    const { request, env } = context;
+
     const cookie = request.headers.get("Cookie") || "";
     const match = cookie.match(/(?:^|;\s*)admin_session=([^;]+)/);
 
@@ -60,7 +62,7 @@ export async function onRequest({ request, env }, next) {
       );
     }
 
-    return await next();
+    return await context.next();
 
   } catch {
     return Response.json(
