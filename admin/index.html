@@ -343,6 +343,8 @@
           <input id="newProductName" maxlength="100" placeholder="Nombre del producto" required>
           <input id="newProductPrice" type="number" min="0" step="1" placeholder="Precio en pesos (vacío = consultar)">
           <input id="newProductImage" maxlength="1000" placeholder="Foto: nombre de archivo o URL">
+          <label for="newProductImageFile" style="font-size:13px;color:#76645c">O subí una foto desde tu celular (JPG, PNG o WEBP, hasta 5 MB)</label>
+          <input id="newProductImageFile" type="file" accept="image/jpeg,image/png,image/webp">
           <input id="newProductDescription" maxlength="500" placeholder="Descripción (opcional)">
           <button type="submit">Agregar producto</button>
         </form>
@@ -924,6 +926,26 @@
       return card;
     }
 
+    async function uploadProductImage(file) {
+      const form = new FormData();
+      form.append("image", file);
+      const response = await fetch("/api/admin/product-image", { method: "POST", credentials: "same-origin", body: form });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo subir la imagen.");
+      return result.url;
+    }
+
+    document.getElementById("newProductImageFile").addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const message = document.getElementById("productsAdminMessage");
+      message.textContent = "Subiendo foto...";
+      try {
+        document.getElementById("newProductImage").value = await uploadProductImage(file);
+        message.textContent = "Foto subida. Se guardará al agregar el producto.";
+      } catch (error) { message.textContent = error.message; }
+    });
+
     async function loadAdminProducts() {
       const message = document.getElementById("productsAdminMessage");
       const list = document.getElementById("adminProductsList");
@@ -953,6 +975,19 @@
         const image = document.createElement("input");
         image.value = product.image || ""; image.maxLength = 1000; image.placeholder = "Nombre de archivo o URL de foto";
         image.setAttribute("aria-label", "Foto del producto");
+        const imageFile = document.createElement("input");
+        imageFile.type = "file"; imageFile.accept = "image/jpeg,image/png,image/webp";
+        imageFile.setAttribute("aria-label", "Subir foto desde el dispositivo");
+        imageFile.addEventListener("change", async () => {
+          const file = imageFile.files?.[0];
+          if (!file) return;
+          imageFile.disabled = true;
+          try {
+            image.value = await uploadProductImage(file);
+            alert("Foto subida. Tocá «Guardar cambios» para aplicarla al producto.");
+          } catch (error) { alert(error.message); }
+          finally { imageFile.disabled = false; imageFile.value = ""; }
+        });
         const description = document.createElement("input");
         description.value = product.description || ""; description.maxLength = 500; description.placeholder = "Descripción (opcional)";
         description.setAttribute("aria-label", "Descripción");
@@ -993,7 +1028,7 @@
             await loadAdminProducts();
           } catch (error) { alert(error.message); remove.disabled = false; }
         });
-        card.append(name, price, image, description, activeLabel, save, remove);
+        card.append(name, price, image, imageFile, description, activeLabel, save, remove);
         list.appendChild(card);
       });
     }
