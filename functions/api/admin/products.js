@@ -6,7 +6,7 @@ function fromBase64Url(value) {
 
 async function isAdmin(request, env) {
   const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)admin_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\s*)admin_session=([^;]+)/);
   if (!match || !env.SESSION_SECRET) return false;
   try {
     const parts = match[1].split(".");
@@ -51,7 +51,7 @@ function validProduct(body) {
   const price = body.price === "" || body.price === null ? null : Number(body.price);
   if (!name || name.length > 100 || description.length > 500 || image.length > 1000) return null;
   if (price !== null && (!Number.isInteger(price) || price < 0 || price > 100000000)) return null;
-  if (image && !(image.startsWith("/") || /^https:\\/\\//i.test(image)) && !/^[a-zA-Z0-9._-]+$/.test(image)) return null;
+  if (image && !(image.startsWith("/") || /^https:\/\//i.test(image)) && !/^[a-zA-Z0-9._-]+$/.test(image)) return null;
   return { name, description, image, price };
 }
 
