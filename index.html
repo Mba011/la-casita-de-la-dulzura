@@ -192,7 +192,7 @@ const productArea=document.getElementById("products");
 let favoriteProducts = [];
 try {
   const savedFavorites = JSON.parse(localStorage.getItem("lcd_favorite_products") || "[]");
-  if (Array.isArray(savedFavorites)) favoriteProducts = savedFavorites.filter(name => products.some(product => product.name === name));
+  if (Array.isArray(savedFavorites)) favoriteProducts = savedFavorites.filter(name => typeof name === "string");
 } catch { favoriteProducts = []; }
 function saveFavorites() {
   try { localStorage.setItem("lcd_favorite_products", JSON.stringify(favoriteProducts)); } catch {}
