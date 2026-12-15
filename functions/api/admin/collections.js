@@ -42,8 +42,13 @@ export async function onRequestPost({ request, env }) {
     const order = await env.DB.prepare("SELECT id,total,deposit,payment_status FROM orders WHERE id=?").bind(orderId).first();
     if (!order) return Response.json({ error: "No encontramos ese pedido." }, { status: 404 });
     const rows = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS total FROM order_payments WHERE order_id=?").bind(orderId).first();
-    const hasPayments = Number(rows?.total || 0) > 0;
-    const previous = hasPayments ? Number(rows.total) : (order.payment_status === "paid" ? (Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total)) : 0);
+    const entries = await env.DB.prepare("SELECT amount,source FROM order_payments WHERE order_id=?").bind(orderId).all();
+    const paymentRows = entries.results || [];
+    const logged = paymentRows.reduce((sum,item)=>sum+Number(item.amount||0),0);
+    const hasReceipt = paymentRows.some(item=>item.source==="receipt");
+    const previous = order.payment_status==="paid" && Number(order.deposit)>0 && !hasReceipt
+      ? Number(order.deposit)+logged
+      : (paymentRows.length ? logged : (order.payment_status==="paid" ? Number(order.total) : 0));
     const remaining = Math.max(0, Number(order.total || 0) - previous);
     if (remaining <= 0) return Response.json({ error: "Este pedido ya está completamente cobrado." }, { status: 400 });
     if (amount > remaining) return Response.json({ error: "El importe supera el saldo pendiente de " + remaining + "." }, { status: 400 });
