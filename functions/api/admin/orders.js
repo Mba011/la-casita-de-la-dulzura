@@ -55,3 +55,35 @@ export async function onRequestPatch({ request, env }) {
     );
   }
 }
+
+
+export async function onRequestDelete({ request, env }) {
+  try {
+    const body = await request.json();
+    const orderId = Number(body.order_id);
+
+    if (!Number.isInteger(orderId) || orderId <= 0) {
+      return Response.json({ error: "Número de pedido inválido" }, { status: 400 });
+    }
+
+    const existing = await env.DB.prepare(
+      "SELECT id FROM orders WHERE id = ?"
+    ).bind(orderId).first();
+
+    if (!existing) {
+      return Response.json({ error: "No encontramos ese pedido" }, { status: 404 });
+    }
+
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM reviews WHERE order_id = ?").bind(orderId),
+      env.DB.prepare("DELETE FROM orders WHERE id = ?").bind(orderId)
+    ]);
+
+    return Response.json({ success: true, deleted_order_id: orderId });
+  } catch (error) {
+    return Response.json(
+      { error: "No se pudo eliminar el pedido" },
+      { status: 500 }
+    );
+  }
+}
