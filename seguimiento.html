@@ -73,7 +73,41 @@ async function checkOrder(code) {
       "<strong>Total:</strong> " + money(order.total) + "<br>" +
       (Number(order.deposit) > 0 ? "<strong>Seña:</strong> " + money(order.deposit) + "<br>" : "") +
       paymentDetails +
+      (order.status === "accepted" && order.payment_status === "unpaid"
+        ? "<hr><h3>Enviar comprobante</h3><p class='muted'>Podés subir una foto JPG/PNG o un PDF de hasta 5 MB.</p>" +
+          "<form id='receiptForm'><input id='receiptFile' type='file' accept='image/jpeg,image/png,application/pdf' required>" +
+          "<button id='receiptButton' type='submit'>Enviar comprobante</button></form><p id='receiptMessage' class='muted'></p>"
+        : order.payment_status === "reviewing"
+          ? "<hr><p><strong>Ya recibimos tu comprobante.</strong> Estamos revisando el pago.</p>"
+          : "") +
       "<p class='muted'>Guardá tu código para volver a consultar este pedido.</p>";
+
+    const receiptForm = document.getElementById("receiptForm");
+    if (receiptForm) {
+      receiptForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const fileInput = document.getElementById("receiptFile");
+        const uploadButton = document.getElementById("receiptButton");
+        const message = document.getElementById("receiptMessage");
+        if (!fileInput.files || !fileInput.files[0]) return;
+        const payload = new FormData();
+        payload.append("code", code);
+        payload.append("receipt", fileInput.files[0]);
+        uploadButton.disabled = true;
+        uploadButton.textContent = "Enviando...";
+        message.textContent = "Subiendo comprobante...";
+        try {
+          const uploadResponse = await fetch("/api/upload-receipt", { method: "POST", body: payload });
+          const uploadResult = await uploadResponse.json();
+          if (!uploadResponse.ok) throw new Error(uploadResult.error || "No se pudo enviar el comprobante.");
+          await checkOrder(code);
+        } catch (uploadError) {
+          message.textContent = uploadError.message;
+          uploadButton.disabled = false;
+          uploadButton.textContent = "Enviar comprobante";
+        }
+      });
+    }
   } catch (error) {
     resultBox.textContent = error.message;
   } finally {
