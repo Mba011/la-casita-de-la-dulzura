@@ -62,11 +62,23 @@ export async function onRequestPost({ request, env }) {
     }
 
     const itemCount = order.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+    const itemsSubtotal = order.items.reduce((sum, item) => {
+      const price = Number(item.price);
+      const quantity = Number(item.quantity);
+      if (!Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 1) {
+        throw new Error("Los productos del pedido no son válidos.");
+      }
+      return sum + price * quantity;
+    }, 0);
+    const isDelivery = order.fulfillment === "Delivery";
+    const weekday = parsedDate.getUTCDay();
+    const deliveryFee = isDelivery && (weekday === 5 || weekday === 6) ? 3000 : 0;
+    const orderTotal = itemsSubtotal + deliveryFee;
     const paymentOption = order.payment_option === "deposit" && itemCount >= 3
       ? "deposit"
       : "full";
     const deposit = paymentOption === "deposit"
-      ? Math.round(Number(order.total) * 0.40)
+      ? Math.round(orderTotal * 0.40)
       : 0;
 
     const trackingCode = createTrackingCode();
@@ -94,7 +106,7 @@ export async function onRequestPost({ request, env }) {
       order.delivery_time || null,
       order.notes || null,
       JSON.stringify(order.items),
-      Number(order.total),
+      orderTotal,
       deposit,
       "transfer_" + paymentOption
     ).run();
