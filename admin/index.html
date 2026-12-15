@@ -250,7 +250,9 @@
         </div>
         <div class="topbar-notifications">
           <button id="enableNotifications">🔔 Activar notificaciones</button>
+          <button id="enableOrderSound" type="button" style="background:#70594d">🔊 Activar sonido</button>
           <p class="message" id="pushMessage"></p>
+          <p class="message" id="soundMessage"></p>
         </div>
         <p class="message" id="ordersMessage"></p>
       </div>
@@ -325,8 +327,28 @@
 
       <section class="panel admin-section section-hidden" id="ordersPanel">
         <h2>Historial de pedidos 🗂️</h2>
-        <p class="message">Filtrá los pedidos por estado o por fecha de creación.</p>
+        <p class="message">Buscá pedidos por cliente y filtrá por estado, modalidad, pago o fecha.</p>
         <div class="filters-grid">
+          <div>
+            <label for="filterCustomer">Cliente o teléfono</label>
+            <input id="filterCustomer" type="search" placeholder="Nombre o teléfono">
+          </div>
+          <div>
+            <label for="filterFulfillment">Modalidad</label>
+            <select id="filterFulfillment">
+              <option value="all">Todas</option>
+              <option value="delivery">Delivery</option>
+              <option value="pickup">Retiro</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterPayment">Forma de pago</label>
+            <select id="filterPayment">
+              <option value="all">Todas</option>
+              <option value="transfer_full">Transferencia completa</option>
+              <option value="transfer_deposit">Transferencia con seña</option>
+            </select>
+          </div>
           <div>
             <label for="filterStatus">Estado del pedido</label>
             <select id="filterStatus">
@@ -368,6 +390,48 @@
     const ordersMessage = document.getElementById("ordersMessage");
     const ordersList = document.getElementById("ordersList");
     let allOrders = [];
+    let knownOrderIds = null;
+    let orderSoundEnabled = false;
+    let orderPollStarted = false;
+    let audioContext = null;
+
+    function playNewOrderSound() {
+      if (!orderSoundEnabled) return;
+      try {
+        audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext.state === "suspended") audioContext.resume();
+        const now = audioContext.currentTime;
+        [0, 0.22].forEach((offset, index) => {
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.value = index === 0 ? 880 : 1175;
+          gain.gain.setValueAtTime(0.0001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + offset + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.18);
+          oscillator.connect(gain);
+          gain.connect(audioContext.destination);
+          oscillator.start(now + offset);
+          oscillator.stop(now + offset + 0.19);
+        });
+      } catch {}
+    }
+
+    document.getElementById("enableOrderSound").addEventListener("click", async () => {
+      const button = document.getElementById("enableOrderSound");
+      const message = document.getElementById("soundMessage");
+      try {
+        audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+        await audioContext.resume();
+        orderSoundEnabled = true;
+        button.textContent = "✓ Sonido activado";
+        button.style.background = "#43865a";
+        message.textContent = "Te avisaremos con un sonido cuando entre un pedido nuevo mientras el panel esté abierto.";
+        playNewOrderSound();
+      } catch {
+        message.textContent = "No se pudo activar el sonido en este navegador.";
+      }
+    });
 
     const adminSidebar = document.getElementById("adminSidebar");
     const sidebarShade = document.getElementById("sidebarShade");
@@ -428,6 +492,14 @@
       loadStats();
       loadAdminProducts();
       updatePushStatus();
+      if (!orderPollStarted) {
+        orderPollStarted = true;
+        setInterval(() => {
+          if (!dashboard.classList.contains("hidden") && document.visibilityState === "visible") {
+            loadOrders();
+          }
+        }, 20000);
+      }
     }
 
     async function checkSession() {
@@ -927,6 +999,10 @@
       const status = document.getElementById("filterStatus").value;
       const from = document.getElementById("filterFrom").value;
       const to = document.getElementById("filterTo").value;
+      const customerQuery = document.getElementById("filterCustomer").value.trim().toLocaleLowerCase("es-AR");
+      const customerDigits = customerQuery.replace(/\D/g, "");
+      const fulfillment = document.getElementById("filterFulfillment").value;
+      const payment = document.getElementById("filterPayment").value;
       const filterMessage = document.getElementById("filterMessage");
       ordersList.replaceChildren();
 
@@ -939,6 +1015,12 @@
         const orderStatus = order.status || "pending";
         const orderDate = String(order.created_at || "").slice(0, 10);
         if (status !== "all" && orderStatus !== status) return false;
+        const customerName = String(order.customer_name || "").toLocaleLowerCase("es-AR");
+        const customerPhone = String(order.customer_phone || "").replace(/\D/g, "");
+        if (customerQuery && !customerName.includes(customerQuery) && !(customerDigits && customerPhone.includes(customerDigits))) return false;
+        const orderFulfillment = String(order.fulfillment || "").toLowerCase();
+        if (fulfillment !== "all" && !((fulfillment === "delivery" && orderFulfillment === "delivery") || (fulfillment === "pickup" && ["retiro", "pickup"].includes(orderFulfillment)))) return false;
+        if (payment !== "all" && String(order.payment_method || "") !== payment) return false;
         if (from && (!orderDate || orderDate < from)) return false;
         if (to && (!orderDate || orderDate > to)) return false;
         return true;
@@ -1202,7 +1284,17 @@
           );
         }
 
-        allOrders = Array.isArray(result.orders) ? result.orders : [];
+        const incomingOrders = Array.isArray(result.orders) ? result.orders : [];
+        if (knownOrderIds !== null) {
+          const previousIds = new Set(knownOrderIds);
+          const newOrders = incomingOrders.filter(order => !previousIds.has(String(order.id)));
+          if (newOrders.length) {
+            playNewOrderSound();
+            ordersMessage.textContent = "¡Llegó " + newOrders.length + (newOrders.length === 1 ? " pedido nuevo!" : " pedidos nuevos!") ;
+          }
+        }
+        knownOrderIds = incomingOrders.map(order => String(order.id));
+        allOrders = incomingOrders;
         renderCustomers();
         renderSalesReports();
         updateFilterDateLimits();
@@ -1251,12 +1343,19 @@
 
     document.getElementById("applyFilters")
       .addEventListener("click", renderFilteredOrders);
+    ["filterCustomer", "filterFulfillment", "filterPayment"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderFilteredOrders);
+      document.getElementById(id).addEventListener("change", renderFilteredOrders);
+    });
 
     document.getElementById("clearFilters")
       .addEventListener("click", () => {
         document.getElementById("filterStatus").value = "all";
         document.getElementById("filterFrom").value = "";
         document.getElementById("filterTo").value = "";
+        document.getElementById("filterCustomer").value = "";
+        document.getElementById("filterFulfillment").value = "all";
+        document.getElementById("filterPayment").value = "all";
         renderFilteredOrders();
       });
 
