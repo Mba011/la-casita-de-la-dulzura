@@ -1271,12 +1271,18 @@
       list.replaceChildren();
       const today = localBusinessDate();
       const collectedToday = payments.filter(payment => payment.payment_date === today).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
-      const paymentTotals = new Map();
-      payments.forEach(payment => paymentTotals.set(String(payment.order_id), (paymentTotals.get(String(payment.order_id)) || 0) + Number(payment.amount || 0)));
+      const paymentsByOrder = new Map();
+      payments.forEach(payment => {
+        const key=String(payment.order_id);
+        if(!paymentsByOrder.has(key)) paymentsByOrder.set(key,[]);
+        paymentsByOrder.get(key).push(payment);
+      });
       const getReceived = order => {
-        const logged = paymentTotals.get(String(order.id));
-        if (logged !== undefined) return logged;
-        if (order.payment_status === "paid") return Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total || 0);
+        const entries=paymentsByOrder.get(String(order.id)) || [];
+        const logged=entries.reduce((sum,payment)=>sum+Number(payment.amount||0),0);
+        if(order.payment_status==="paid" && Number(order.deposit)>0 && !entries.some(payment=>payment.source==="receipt")) return Number(order.deposit)+logged;
+        if(entries.length) return logged;
+        if(order.payment_status==="paid") return Number(order.total||0);
         return 0;
       };
       const pending = allOrders.filter(order => !["rejected","cancelled"].includes(String(order.status || "").toLowerCase()))
@@ -1374,7 +1380,7 @@
           const amount = document.createElement("strong"); amount.textContent = value;
           card.append(title, amount); summary.appendChild(card);
         };
-        addFinanceCard("Cobros confirmados · pedidos creados hoy", money(confirmedToday));
+        addFinanceCard("Cobros por fecha de creación del pedido", money(confirmedToday));
         addFinanceCard("Gastos registrados hoy", money(expensesTotal));
         addFinanceCard("Saldo del día", money(confirmedToday - expensesTotal));
 
