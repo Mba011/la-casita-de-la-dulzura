@@ -104,7 +104,23 @@ async function checkOrder(code) {
         : order.has_review
           ? "<hr><p><strong>¡Gracias por tu opinión!</strong> Ya recibimos tu puntuación y comentario.</p>"
           : "") +
-      "<p class='muted'>Guardá tu código para volver a consultar este pedido.</p>";
+      "<hr><h3>Tu código de seguimiento</h3><p><code id='recoveredTrackingCode' style='display:block;overflow-wrap:anywhere;padding:12px;background:#fff7f0;border-radius:8px;user-select:text'>" + code + "</code></p><button id='copyRecoveredCode' type='button'>Copiar código</button><p class='muted'>Guardalo para consultar tu pedido cuando quieras.</p>";
+
+    const copyRecoveredCode = document.getElementById("copyRecoveredCode");
+    copyRecoveredCode.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(code);
+        copyRecoveredCode.textContent = "¡Código copiado!";
+      } catch {
+        const codeElement = document.getElementById("recoveredTrackingCode");
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(codeElement);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        copyRecoveredCode.textContent = "Seleccionado: mantené presionado para copiar";
+      }
+    });
 
     const reviewButton = document.getElementById("reviewButton");
     if (reviewButton) {
