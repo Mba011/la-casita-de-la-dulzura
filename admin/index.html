@@ -292,7 +292,7 @@
         });
         card.appendChild(receiptButton);
 
-        if (order.payment_status === "reviewing" && status !== "rejected") {
+        if (order.payment_status === "reviewing" && order.status !== "rejected") {
           const verifyButton = document.createElement("button");
           verifyButton.className = "accept";
           verifyButton.textContent = "Confirmar pago";
