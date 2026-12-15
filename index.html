@@ -166,7 +166,7 @@ function renderTimeSlots(){
   let available=0;
   for(let hour=opening;hour<=closing;hour++){
     const value=String(hour).padStart(2,"0")+":00";
-    if(isToday&&value< String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"))continue;
+    if(isToday&&value<= String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"))continue;
     available++;
     const btn=document.createElement("button");btn.type="button";btn.className="time-slot";btn.textContent=value;
     if(timeInput.value===value)btn.classList.add("selected");
