@@ -379,6 +379,13 @@
       #newProductForm { gap: 6px; padding: 8px; }
       #adminProductsList .order { gap: 6px; padding: 8px; }
     }
+    .history-details { margin: 8px 0; padding: 8px 10px; border: 1px solid #eee1da; border-radius: 9px; background: #fffaf7; }
+    .history-details summary { cursor: pointer; color: #8d4f3d; font-size: 12px; font-weight: bold; }
+    .history-details ul { margin: 8px 0 0; padding-left: 18px; }
+    .history-details li { margin: 5px 0; font-size: 12px; line-height: 1.35; }
+    #reportComparison { padding: 12px; border: 1px solid #f0ded5; border-radius: 12px; background: #fffaf7; margin: 10px 0 16px; font-size: 13px; line-height: 1.5; }
+    #frequentCustomers { padding: 10px 12px; margin: 10px 0 15px; border: 1px solid #f0ded5; border-radius: 12px; background: #fffaf7; }
+    #frequentCustomers p { margin: 6px 0; font-size: 13px; }
   </style>
 </head>
 
@@ -437,6 +444,7 @@
         </div>
         <div style="border-top:1px solid #eadbd4;margin:18px 0 10px"></div>
         <button type="button" class="nav-link" id="sidebarRefresh"><span>↻</span> Actualizar datos</button>
+        <button type="button" class="nav-link" id="backupButton"><span>💾</span> Descargar copia de seguridad</button>
         <button type="button" class="nav-link" id="logoutButton" style="color:#b94d4d"><span>🚪</span> Cerrar sesión</button>
       </aside>
       <div class="admin-content">
@@ -498,6 +506,7 @@
           </div>
         </div>
         <div id="reportSummary" class="stats-grid"></div>
+        <div id="reportComparison" aria-live="polite">Comparación con el período anterior.</div>
         <button type="button" id="exportSalesButton" class="refresh" style="max-width:250px;margin:8px 0">⬇️ Descargar ventas entregadas (CSV)</button>
         <h3>Rendimiento por producto</h3>
         <div id="reportProducts" class="message"></div>
@@ -515,6 +524,8 @@
         <input id="customerSearch" type="search" placeholder="Buscar por nombre o teléfono" aria-label="Buscar clientes">
         <button type="button" id="exportCustomersButton" class="refresh" style="max-width:230px;margin:8px 0">⬇️ Descargar clientes (CSV)</button>
         <p id="customersMessage" class="message">Cargando clientes...</p>
+        <h3>Clientes frecuentes ⭐</h3>
+        <div id="frequentCustomers"><p class="message">Se mostrarán los clientes con más pedidos entregados.</p></div>
         <div id="customersList"></div>
       </section>
 
@@ -985,6 +996,33 @@
         addText(card, "small", "Recibido: " + order.created_at);
       }
 
+      const history = Array.isArray(order.status_history) ? order.status_history : [];
+      if (history.length) {
+        const details = document.createElement("details");
+        details.className = "history-details";
+        const summary = document.createElement("summary");
+        summary.textContent = "🕘 Ver historial de cambios (" + history.length + ")";
+        details.appendChild(summary);
+        const list = document.createElement("ul");
+        const labels = { pending: "Pendiente", accepted: "Aceptado", preparing: "En preparación", out_for_delivery: "En camino", ready_for_pickup: "Listo para retirar", rejected: "Rechazado", delivered: "Entregado" };
+        history.forEach(entry => {
+          const item = document.createElement("li");
+          const from = entry.from_status ? (labels[entry.from_status] || entry.from_status) + " → " : "";
+          const to = labels[entry.to_status] || entry.to_status;
+          const date = entry.changed_at ? new Date(entry.changed_at).toLocaleString("es-AR") : "Fecha no disponible";
+          item.textContent = from + to + " · " + date;
+          list.appendChild(item);
+        });
+        details.appendChild(list);
+        card.appendChild(details);
+      } else {
+        const note = document.createElement("small");
+        note.textContent = "El historial detallado se registra desde esta actualización.";
+        note.style.display = "block";
+        note.style.color = "#8a7770";
+        card.appendChild(note);
+      }
+
       const deleteButton = document.createElement("button");
       deleteButton.className = "reject";
       deleteButton.textContent = "🗑️ Eliminar pedido";
@@ -1449,6 +1487,30 @@
           products.set(name, current);
         });
       });
+      const comparisonBox = document.getElementById("reportComparison");
+      if (period === "all") {
+        comparisonBox.textContent = "Elegí 7 días, 30 días o este mes para comparar las ventas con el período anterior.";
+      } else {
+        const duration = period === "month" ? null : Number(period);
+        const previousStart = period === "month"
+          ? new Date(start.getFullYear(), start.getMonth() - 1, 1)
+          : new Date(start.getTime() - duration * 24 * 60 * 60 * 1000);
+        const previousEnd = new Date(start.getTime() - 1);
+        const previous = allOrders.filter(order => {
+          if ((order.status || "pending") !== "delivered") return false;
+          const raw = String(order.created_at || "");
+          const date = new Date(raw.replace(" ", "T") + (raw.includes("Z") ? "" : "Z"));
+          return !Number.isNaN(date.getTime()) && date >= previousStart && date <= previousEnd;
+        });
+        const previousRevenue = previous.reduce((sum, order) => sum + Number(order.total || 0), 0);
+        const delta = revenue - previousRevenue;
+        const percent = previousRevenue > 0 ? (delta / previousRevenue) * 100 : null;
+        comparisonBox.textContent = "Período anterior: " + money(previousRevenue) + " en " + previous.length + " pedidos entregados. " +
+          (percent === null
+            ? (revenue > 0 ? "Este período tuvo ventas y el anterior no registró ventas." : "Todavía no hay ventas para comparar.")
+            : (delta >= 0 ? "Subiste " : "Bajaste ") + Math.abs(percent).toFixed(1).replace(".", ",") + "% (" + money(Math.abs(delta)) + ") respecto del período anterior.");
+      }
+
       const productBox = document.getElementById("reportProducts");
       productBox.replaceChildren();
       const ranked = [...products.entries()].sort((a,b) => b[1].revenue - a[1].revenue);
@@ -1547,6 +1609,31 @@
           (phoneQuery.length > 0 && customer.phone.includes(phoneQuery))
         )
         .sort((a, b) => String(b.latestOrder.created_at || "").localeCompare(String(a.latestOrder.created_at || "")));
+
+      const frequentBox = document.getElementById("frequentCustomers");
+      frequentBox.replaceChildren();
+      const frequent = Array.from(customers.values())
+        .map(customer => ({
+          ...customer,
+          deliveredOrders: customer.orders.filter(order => (order.status || "pending") === "delivered").length
+        }))
+        .filter(customer => customer.deliveredOrders > 0)
+        .sort((a, b) => b.deliveredOrders - a.deliveredOrders || b.deliveredSpend - a.deliveredSpend)
+        .slice(0, 5);
+      if (frequent.length) {
+        frequent.forEach((customer, index) => {
+          const line = document.createElement("p");
+          line.textContent = (index + 1) + ". " + customer.name + " — " + customer.deliveredOrders +
+            (customer.deliveredOrders === 1 ? " pedido entregado" : " pedidos entregados") +
+            " · " + money(customer.deliveredSpend);
+          frequentBox.appendChild(line);
+        });
+      } else {
+        const emptyFrequent = document.createElement("p");
+        emptyFrequent.className = "message";
+        emptyFrequent.textContent = "Todavía no hay pedidos entregados para identificar clientes frecuentes.";
+        frequentBox.appendChild(emptyFrequent);
+      }
 
       list.replaceChildren();
       message.textContent = "Clientes encontrados: " + matches.length;
@@ -1675,6 +1762,35 @@
       if (!customers.size) { alert("Todavía no hay clientes para descargar."); return; }
       const rows = [...customers.values()].map(c => [c.name,c.phone,c.orders,c.spent,c.last]);
       downloadCsv("clientes-la-casita-" + new Date().toISOString().slice(0,10) + ".csv",["Cliente","Teléfono","Pedidos","Gasto en pedidos entregados","Último pedido"],rows);
+    });
+
+    document.getElementById("backupButton").addEventListener("click", async () => {
+      if (!confirm("¿Descargar una copia de seguridad con pedidos, datos de clientes, productos, cupones y opiniones? Guardá el archivo en un lugar privado porque contiene información del negocio y de tus clientes.")) return;
+      const button = document.getElementById("backupButton");
+      button.disabled = true;
+      try {
+        const response = await fetch("/api/admin/backup", { credentials: "same-origin" });
+        if (response.status === 401) throw new Error("La sesión venció. Iniciá sesión nuevamente.");
+        if (!response.ok) {
+          let result = {};
+          try { result = await response.json(); } catch {}
+          throw new Error(result.error || "No se pudo descargar la copia.");
+        }
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "la-casita-respaldo-" + new Date().toISOString().slice(0,10) + ".json";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        alert("¡Copia de seguridad descargada! Guardala en un lugar privado.");
+      } catch (error) {
+        alert(error.message || "No se pudo descargar la copia de seguridad.");
+      } finally {
+        button.disabled = false;
+      }
     });
 
     document.getElementById("exportSalesButton").addEventListener("click", () => {
