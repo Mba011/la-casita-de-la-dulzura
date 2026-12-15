@@ -21,6 +21,7 @@ h2{font-family:Georgia,serif;text-align:center}.products{display:grid;grid-templ
 label{display:block;font-weight:bold;margin:12px 0 5px}input,select,textarea{width:100%;padding:11px;border:1px solid #e7cbd5;border-radius:10px;background:#fff;font:inherit;color:var(--dark)}
 textarea{min-height:75px} .muted{color:#8e727e;font-size:13px}.empty{text-align:center;color:#8e727e}
 footer{text-align:center;padding:28px;color:#8e727e}
+.whatsapp-float{position:fixed;right:16px;bottom:18px;z-index:20;display:flex;align-items:center;gap:8px;background:#25d366;color:#fff;text-decoration:none;font-weight:bold;padding:13px 18px;border-radius:28px;box-shadow:0 4px 14px #0002}.whatsapp-float:hover{background:#1fbd5b}
 .confirmation{margin-top:22px;padding:20px;background:white;border:2px solid #e98cae;border-radius:18px;text-align:center}.confirmation code{display:block;overflow-wrap:anywhere;font-size:17px;font-weight:bold;background:#fff4f7;padding:12px;border-radius:10px;margin:12px 0}.confirmation img{width:190px;height:190px;object-fit:contain;margin:12px auto;display:block}.confirmation a{color:#b84f79;overflow-wrap:anywhere}
  .schedule-picker{margin:16px 0;padding:16px;background:#fff9fb;border:1px solid #f2d5df;border-radius:16px}.calendar-box{background:#fff;border:1px solid #f0dce3;border-radius:14px;padding:12px}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;text-transform:capitalize}.calendar-head button{width:36px;height:34px;padding:0;font-size:22px;line-height:1}.calendar-head button:disabled{opacity:.3;cursor:not-allowed}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.calendar-weekdays{font-size:12px;font-weight:bold;color:#987783;margin-bottom:7px}.calendar-day{padding:9px 0;border-radius:10px;background:#fff0f5;color:var(--dark);min-width:0}.calendar-day:disabled{background:#f5f2f3;color:#c7b9bf;cursor:not-allowed}.calendar-day.selected,.time-slot.selected{background:var(--dark);color:white}.calendar-empty{min-height:36px}.schedule-selected{font-weight:bold;text-align:center;margin:12px 0;color:#a84d70;text-transform:capitalize}.time-title{margin-top:16px}.time-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.time-slot{background:#fff0f5;color:var(--dark);border:1px solid #f0d1dd;padding:11px 5px;border-radius:11px}.time-slot.selected{border-color:var(--dark)}.schedule-note{line-height:1.5;margin-top:12px}@media(min-width:600px){.time-slots{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
@@ -100,6 +101,7 @@ footer{text-align:center;padding:28px;color:#8e727e}
 </section>
 </main>
 <footer>Hecho con cariño · La casita de la dulzura</footer>
+<a class="whatsapp-float" href="https://wa.me/5492645447489?text=Hola%2C%20tengo%20una%20consulta%20sobre%20sus%20productos." target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp">☏ Consultanos por WhatsApp</a>
 <script>
 const products=[
 {name:"Pan Dulce",price:4500,image:"Pan-Dulce.jpg"},
