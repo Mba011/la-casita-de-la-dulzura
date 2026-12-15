@@ -329,7 +329,20 @@
       addText(card, "p", "Modalidad: " + fulfillment);
 
       if (order.address) {
-        addText(card, "p", "Dirección: " + order.address);
+        const mapsMatch = String(order.address).match(/^Google Maps:\s*(https:\/\/\S+)$/i);
+        if (mapsMatch) {
+          addText(card, "p", "Ubicación compartida por Google Maps:");
+          const mapsLink = document.createElement("a");
+          mapsLink.href = mapsMatch[1];
+          mapsLink.textContent = "Abrir ubicación en Google Maps";
+          mapsLink.target = "_blank";
+          mapsLink.rel = "noopener noreferrer";
+          mapsLink.style.color = "#9b5945";
+          mapsLink.style.fontWeight = "bold";
+          card.appendChild(mapsLink);
+        } else {
+          addText(card, "p", "Dirección: " + order.address);
+        }
       }
 
       if (order.delivery_date) {
