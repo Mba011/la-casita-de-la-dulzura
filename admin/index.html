@@ -395,6 +395,7 @@
           </div>
         </div>
         <div id="reportSummary" class="stats-grid"></div>
+        <button type="button" id="exportSalesButton" class="refresh" style="max-width:250px;margin:8px 0">⬇️ Descargar ventas entregadas (CSV)</button>
         <h3>Rendimiento por producto</h3>
         <div id="reportProducts" class="message"></div>
         <h3>Ventas por mes</h3>
@@ -409,6 +410,7 @@
         <h2>Clientes 👥</h2>
         <p class="message">Resumen de compras por cliente. El gasto acumulado cuenta únicamente pedidos entregados.</p>
         <input id="customerSearch" type="search" placeholder="Buscar por nombre o teléfono" aria-label="Buscar clientes">
+        <button type="button" id="exportCustomersButton" class="refresh" style="max-width:230px;margin:8px 0">⬇️ Descargar clientes (CSV)</button>
         <p id="customersMessage" class="message">Cargando clientes...</p>
         <div id="customersList"></div>
       </section>
@@ -1540,6 +1542,41 @@
       URL.revokeObjectURL(url);
     }
     document.getElementById("exportOrdersButton").addEventListener("click", exportOrdersCSV);
+
+
+    function downloadCsv(filename, columns, rows) {
+      const cell = value => '"' + String(value ?? "").replace(/"/g,'""').replace(/\\r?\\n/g," ") + '"';
+      const csv = "\\uFEFF" + [columns,...rows].map(row => row.map(cell).join(";")).join("\\r\\n");
+      const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = filename;
+      document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("exportCustomersButton").addEventListener("click", () => {
+      const customers = new Map();
+      allOrders.forEach(order => {
+        const phone = String(order.customer_phone || "").replace(/\\D/g,"");
+        const key = phone || String(order.customer_name || "").trim().toLocaleLowerCase("es-AR");
+        if (!key) return;
+        const current = customers.get(key) || {name:order.customer_name || "",phone:order.customer_phone || "",orders:0,spent:0,last:""};
+        current.orders++;
+        if ((order.status || "pending") === "delivered") current.spent += Number(order.total || 0);
+        if (String(order.created_at || "") > current.last) current.last = String(order.created_at || "");
+        customers.set(key,current);
+      });
+      if (!customers.size) { alert("Todavía no hay clientes para descargar."); return; }
+      const rows = [...customers.values()].map(c => [c.name,c.phone,c.orders,c.spent,c.last]);
+      downloadCsv("clientes-la-casita-" + new Date().toISOString().slice(0,10) + ".csv",["Cliente","Teléfono","Pedidos","Gasto en pedidos entregados","Último pedido"],rows);
+    });
+
+    document.getElementById("exportSalesButton").addEventListener("click", () => {
+      const delivered = allOrders.filter(order => (order.status || "pending") === "delivered");
+      if (!delivered.length) { alert("Todavía no hay ventas entregadas para descargar."); return; }
+      const rows = delivered.map(order => [order.id,order.created_at,order.customer_name,order.customer_phone,order.fulfillment,order.total,order.discount,order.coupon_code,order.payment_status]);
+      downloadCsv("ventas-entregadas-la-casita-" + new Date().toISOString().slice(0,10) + ".csv",["Pedido","Fecha","Cliente","Teléfono","Modalidad","Total cobrado","Descuento","Cupón","Estado del pago"],rows);
+    });
 
     async function loadOrders() {
       ordersMessage.textContent = "Cargando pedidos...";
