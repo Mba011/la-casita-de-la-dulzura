@@ -795,6 +795,7 @@
         });
       }
 
+      if (Number(order.discount) > 0) addText(card, "p", "Descuento" + (order.coupon_code ? " (" + order.coupon_code + ")" : "") + ": -" + money(order.discount));
       addText(card, "p", "Total: " + money(order.total));
       const choseDeposit = Number(order.deposit) > 0;
       addText(card, "p", "Forma de pago: " + (choseDeposit ? "Seña del 40%" : "Pago completo"));
@@ -1519,12 +1520,12 @@
         alert("Todavía no hay pedidos para descargar.");
         return;
       }
-      const columns = ["Número","Fecha de creación","Cliente","Teléfono","Modalidad","Dirección","Fecha de entrega","Horario","Estado","Estado del pago","Productos","Total","Seña","Aclaraciones"];
+      const columns = ["Número","Fecha de creación","Cliente","Teléfono","Modalidad","Dirección","Fecha de entrega","Horario","Estado","Estado del pago","Productos","Total","Descuento","Cupón","Seña","Aclaraciones"];
       const rows = allOrders.map(order => {
         let items = [];
         try { items = JSON.parse(order.items_json || "[]"); } catch {}
         const products = Array.isArray(items) ? items.map(item => typeof item === "string" ? item : (item.name || item.product_name || "Producto") + " x" + (item.quantity || item.qty || 1)).join(" | ") : "";
-        return [order.id,order.created_at,order.customer_name,order.customer_phone,order.fulfillment,order.address,order.delivery_date,order.delivery_time,order.status,order.payment_status,products,order.total,order.deposit,order.notes];
+        return [order.id,order.created_at,order.customer_name,order.customer_phone,order.fulfillment,order.address,order.delivery_date,order.delivery_time,order.status,order.payment_status,products,order.total,order.discount,order.coupon_code,order.deposit,order.notes];
       });
       const csvCell = value => '"' + String(value ?? "").replace(/"/g,'""').replace(/\r?\n/g," ") + '"';
       const csv = "\uFEFF" + [columns,...rows].map(row => row.map(csvCell).join(";")).join("\r\n");
