@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administración - La casita de la dulzura</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #fff7f0;
+      color: #49352d;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 380px;
+      padding: 28px;
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 5px 25px #00000012;
+      text-align: center;
+    }
+
+    h1 { font-size: 24px; }
+    p { color: #76645c; }
+
+    input, button {
+      width: 100%;
+      padding: 13px;
+      margin-top: 12px;
+      border-radius: 9px;
+      font-size: 16px;
+    }
+
+    input {
+      border: 1px solid #d8c8bf;
+    }
+
+    button {
+      border: 0;
+      background: #9b5945;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled { opacity: .6; }
+
+    #message {
+      min-height: 22px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <h1>La casita de la dulzura</h1>
+    <p>Panel de administración</p>
+
+    <form id="loginForm">
+      <input
+        id="password"
+        type="password"
+        placeholder="Contraseña de administrador"
+        required
+        autocomplete="current-password"
+      >
+      <button id="loginButton" type="submit">
+        Iniciar sesión
+      </button>
+    </form>
+
+    <p id="message" role="status"></p>
+  </main>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const password = document.getElementById("password");
+    const button = document.getElementById("loginButton");
+    const message = document.getElementById("message");
+
+    async function checkSession() {
+      try {
+        const response = await fetch("/api/session", {
+          credentials: "same-origin"
+        });
+
+        if (response.ok) {
+          message.textContent = "Sesión iniciada correctamente.";
+          form.hidden = true;
+        }
+      } catch {
+        message.textContent = "No se pudo comprobar la sesión.";
+      }
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      button.disabled = true;
+      message.textContent = "Comprobando contraseña...";
+
+      try {
+        const response = await fetch("/api/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: password.value })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || "Contraseña incorrecta.");
+        }
+
+        password.value = "";
+        await checkSession();
+
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    checkSession();
+  </script>
+</body>
+</html>
