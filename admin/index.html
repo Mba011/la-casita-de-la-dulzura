@@ -530,12 +530,41 @@
       }
     }
 
+    function localTodayString() {
+      const now = new Date();
+      return now.getFullYear() + "-" +
+        String(now.getMonth() + 1).padStart(2, "0") + "-" +
+        String(now.getDate()).padStart(2, "0");
+    }
+
+    function updateFilterDateLimits() {
+      const dates = allOrders
+        .map(order => String(order.created_at || "").slice(0, 10))
+        .filter(value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value))
+        .sort();
+      const earliest = dates[0] || localTodayString();
+      const today = localTodayString();
+      ["filterFrom", "filterTo"].forEach(id => {
+        const field = document.getElementById(id);
+        field.min = earliest;
+        field.max = today;
+        if (field.value && (field.value < earliest || field.value > today)) {
+          field.value = "";
+        }
+      });
+    }
+
     function renderFilteredOrders() {
       const status = document.getElementById("filterStatus").value;
       const from = document.getElementById("filterFrom").value;
       const to = document.getElementById("filterTo").value;
       const filterMessage = document.getElementById("filterMessage");
       ordersList.replaceChildren();
+
+      if (from && to && from > to) {
+        filterMessage.textContent = "La fecha «Desde» no puede ser posterior a «Hasta».";
+        return;
+      }
 
       const filtered = allOrders.filter(order => {
         const orderStatus = order.status || "pending";
@@ -586,6 +615,7 @@
         }
 
         allOrders = Array.isArray(result.orders) ? result.orders : [];
+        updateFilterDateLimits();
         ordersMessage.textContent = allOrders.length
           ? "Pedidos encontrados: " + allOrders.length
           : "Todavía no hay pedidos.";
