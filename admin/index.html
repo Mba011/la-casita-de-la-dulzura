@@ -715,7 +715,7 @@
       addText(card, "p", "Cliente: " + order.customer_name);
 
       if (order.customer_phone) {
-        const phoneDigits = String(order.customer_phone).replace(/\\D/g, "");
+        const phoneDigits = String(order.customer_phone).replace(/\D/g, "");
         let whatsappNumber = phoneDigits;
         if (whatsappNumber.startsWith("0")) whatsappNumber = whatsappNumber.slice(1);
         if (whatsappNumber.startsWith("54") && !whatsappNumber.startsWith("549")) {
@@ -1548,8 +1548,8 @@
 
 
     function downloadCsv(filename, columns, rows) {
-      const cell = value => '"' + String(value ?? "").replace(/"/g,'""').replace(/\\r?\\n/g," ") + '"';
-      const csv = "\\uFEFF" + [columns,...rows].map(row => row.map(cell).join(";")).join("\\r\\n");
+      const cell = value => '"' + String(value ?? "").replace(/"/g,'""').replace(/\r?\n/g," ") + '"';
+      const csv = "\uFEFF" + [columns,...rows].map(row => row.map(cell).join(";")).join("\r\n");
       const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -1560,7 +1560,7 @@
     document.getElementById("exportCustomersButton").addEventListener("click", () => {
       const customers = new Map();
       allOrders.forEach(order => {
-        const phone = String(order.customer_phone || "").replace(/\\D/g,"");
+        const phone = String(order.customer_phone || "").replace(/\D/g,"");
         const key = phone || String(order.customer_name || "").trim().toLocaleLowerCase("es-AR");
         if (!key) return;
         const current = customers.get(key) || {name:order.customer_name || "",phone:order.customer_phone || "",orders:0,spent:0,last:""};
