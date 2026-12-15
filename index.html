@@ -150,7 +150,7 @@ loadReviews();
 const cart={};
 let activeCoupon = null;
 function getCouponDiscount(subtotal) {
-  if (!activeCoupon) return 0;
+  if (!activeCoupon || subtotal < Number(activeCoupon.min_total || 0)) return 0;
   return activeCoupon.type === "percent"
     ? Math.round(subtotal * Number(activeCoupon.value) / 100)
     : Math.min(subtotal, Number(activeCoupon.value));
