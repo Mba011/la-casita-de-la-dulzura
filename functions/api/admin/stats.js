@@ -10,7 +10,26 @@ export async function onRequestGet({ env }) {
         COALESCE(SUM(CASE WHEN status = 'delivered' THEN total ELSE 0 END), 0) AS delivered_sales,
         COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN
           CASE WHEN deposit > 0 THEN deposit ELSE total END
-        ELSE 0 END), 0) AS confirmed_payments
+        ELSE 0 END), 0) AS confirmed_payments,
+        COALESCE(SUM(CASE WHEN status = 'delivered'
+          AND date(created_at, '-3 hours') = date('now', '-3 hours')
+          THEN total ELSE 0 END), 0) AS sales_today,
+        SUM(CASE WHEN date(created_at, '-3 hours') = date('now', '-3 hours')
+          THEN 1 ELSE 0 END) AS orders_today,
+        COALESCE(SUM(CASE WHEN status = 'delivered'
+          AND date(created_at, '-3 hours') >= date(
+            'now', '-3 hours',
+            '-' || ((CAST(strftime('%w', date('now', '-3 hours')) AS INTEGER) + 6) % 7) || ' days'
+          ) THEN total ELSE 0 END), 0) AS sales_week,
+        SUM(CASE WHEN date(created_at, '-3 hours') >= date(
+            'now', '-3 hours',
+            '-' || ((CAST(strftime('%w', date('now', '-3 hours')) AS INTEGER) + 6) % 7) || ' days'
+          ) THEN 1 ELSE 0 END) AS orders_week,
+        COALESCE(SUM(CASE WHEN status = 'delivered'
+          AND date(created_at, '-3 hours') >= date('now', '-3 hours', 'start of month')
+          THEN total ELSE 0 END), 0) AS sales_month,
+        SUM(CASE WHEN date(created_at, '-3 hours') >= date('now', '-3 hours', 'start of month')
+          THEN 1 ELSE 0 END) AS orders_month
       FROM orders
     `).first();
 
@@ -19,6 +38,34 @@ export async function onRequestGet({ env }) {
              COALESCE(ROUND(AVG(rating), 1), 0) AS average_rating
       FROM reviews
     `).first();
+
+    const deliveredOrders = await env.DB.prepare(`
+      SELECT items_json FROM orders WHERE status = 'delivered'
+    `).all();
+
+    const productTotals = new Map();
+    for (const order of deliveredOrders.results || []) {
+      let items = [];
+      try {
+        items = JSON.parse(order.items_json || "[]");
+      } catch {
+        continue;
+      }
+      if (!Array.isArray(items)) continue;
+      for (const item of items) {
+        if (!item || typeof item !== "object") continue;
+        const name = String(item.name || item.product_name || item.title || "Producto").trim();
+        const quantity = Number(item.quantity ?? item.qty ?? 1);
+        if (!Number.isFinite(quantity) || quantity <= 0) continue;
+        const current = productTotals.get(name) || 0;
+        productTotals.set(name, current + quantity);
+      }
+    }
+
+    const topProducts = [...productTotals.entries()]
+      .map(([name, quantity]) => ({ name, quantity }))
+      .sort((a, b) => b.quantity - a.quantity)
+      .slice(0, 5);
 
     return Response.json({
       success: true,
@@ -30,6 +77,13 @@ export async function onRequestGet({ env }) {
         rejected_orders: orders?.rejected_orders || 0,
         delivered_sales: orders?.delivered_sales || 0,
         confirmed_payments: orders?.confirmed_payments || 0,
+        sales_today: orders?.sales_today || 0,
+        orders_today: orders?.orders_today || 0,
+        sales_week: orders?.sales_week || 0,
+        orders_week: orders?.orders_week || 0,
+        sales_month: orders?.sales_month || 0,
+        orders_month: orders?.orders_month || 0,
+        top_products: topProducts,
         review_count: reviews?.review_count || 0,
         average_rating: reviews?.average_rating || 0
       }
