@@ -70,7 +70,9 @@ export async function onRequestPost({ request, env }) {
     });
 
     if (!upload.ok) {
-      return Response.json({ error: "No se pudo guardar el comprobante. Intentá nuevamente." }, { status: 502 });
+      const storageError = await upload.text();
+      console.error("Supabase Storage upload failed:", upload.status, storageError);
+      return Response.json({ error: `Supabase rechazó el archivo (HTTP ${upload.status}). Revisaremos el motivo.` }, { status: 502 });
     }
 
     await env.DB.prepare(`
@@ -80,6 +82,7 @@ export async function onRequestPost({ request, env }) {
 
     return Response.json({ success: true, message: "Comprobante recibido. Queda pendiente de revisión." });
   } catch (error) {
-    return Response.json({ error: "No se pudo procesar el comprobante." }, { status: 500 });
+    console.error("Receipt processing error:", error);
+    return Response.json({ error: "No se pudo procesar el comprobante. Error interno: " + String(error?.message || error).slice(0, 180) }, { status: 500 });
   }
 }
