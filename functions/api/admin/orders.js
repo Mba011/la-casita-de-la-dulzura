@@ -21,7 +21,7 @@ export async function onRequestPatch({ request, env }) {
   try {
     const { order_id, status } = await request.json();
 
-    const allowed = ["accepted", "rejected"];
+    const allowed = ["accepted", "rejected", "delivered"];
 
     if (!Number.isInteger(Number(order_id)) || !allowed.includes(status)) {
       return Response.json(
@@ -30,15 +30,19 @@ export async function onRequestPatch({ request, env }) {
       );
     }
 
-    const result = await env.DB.prepare(`
-      UPDATE orders
-      SET status = ?
-      WHERE id = ?
-    `).bind(status, Number(order_id)).run();
+    const result = status === "delivered"
+      ? await env.DB.prepare(`
+          UPDATE orders SET status = ?
+          WHERE id = ? AND status = 'accepted'
+        `).bind(status, Number(order_id)).run()
+      : await env.DB.prepare(`
+          UPDATE orders SET status = ?
+          WHERE id = ? AND status = 'pending'
+        `).bind(status, Number(order_id)).run();
 
     if (result.meta.changes === 0) {
       return Response.json(
-        { error: "Pedido no encontrado" },
+        { error: "Pedido no encontrado o no se puede cambiar desde su estado actual" },
         { status: 404 }
       );
     }
