@@ -194,6 +194,8 @@
         <h2>Estadísticas de la tienda 📊</h2>
         <div id="statsMessage" class="message">Cargando estadísticas...</div>
         <div id="statsGrid" class="stats-grid"></div>
+        <h3 style="margin-top:22px">Productos más vendidos 🏆</h3>
+        <div id="topProducts" class="message">Todavía no hay ventas entregadas para mostrar.</div>
       </section>
 
       <section class="panel">
@@ -572,12 +574,18 @@
 
         const s = result.stats;
         const cards = [
+          ["Ventas de hoy", money(s.sales_today)],
+          ["Pedidos de hoy", s.orders_today],
+          ["Ventas de esta semana", money(s.sales_week)],
+          ["Pedidos de esta semana", s.orders_week],
+          ["Ventas de este mes", money(s.sales_month)],
+          ["Pedidos de este mes", s.orders_month],
           ["Pedidos totales", s.total_orders],
           ["Pendientes", s.pending_orders],
           ["Aceptados", s.accepted_orders],
           ["Entregados", s.delivered_orders],
           ["Rechazados", s.rejected_orders],
-          ["Ventas entregadas", money(s.delivered_sales)],
+          ["Ventas entregadas históricas", money(s.delivered_sales)],
           ["Pagos confirmados", money(s.confirmed_payments)],
           ["Opiniones", s.review_count],
           ["Calificación promedio", Number(s.average_rating).toFixed(1) + " / 5 ⭐"]
@@ -593,6 +601,19 @@
           card.append(title, number);
           grid.appendChild(card);
         });
+
+        const topProducts = document.getElementById("topProducts");
+        topProducts.replaceChildren();
+        if (Array.isArray(s.top_products) && s.top_products.length) {
+          s.top_products.forEach((product, index) => {
+            const line = document.createElement("p");
+            line.style.margin = "9px 0";
+            line.textContent = (index + 1) + ". " + product.name + " — " + product.quantity + " vendidos";
+            topProducts.appendChild(line);
+          });
+        } else {
+          topProducts.textContent = "Todavía no hay ventas entregadas para mostrar.";
+        }
 
         message.textContent = "Datos actualizados.";
       } catch (error) {
