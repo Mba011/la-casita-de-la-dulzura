@@ -897,9 +897,9 @@
 
     function orderCalendarDate(order) {
       const scheduled = String(order.delivery_date || "").trim();
-      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(scheduled)) return scheduled;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(scheduled)) return scheduled;
       const created = String(order.created_at || "").slice(0, 10);
-      return /^\\d{4}-\\d{2}-\\d{2}$/.test(created) ? created : "";
+      return /^\d{4}-\d{2}-\d{2}$/.test(created) ? created : "";
     }
 
     function money(value) {
