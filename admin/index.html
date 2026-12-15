@@ -1768,7 +1768,7 @@
       const now=new Date();let start=new Date(0),end=now;
       if(period==="7"||period==="30"){start=new Date(now);start.setDate(start.getDate()-Number(period)+1);start.setHours(0,0,0,0);}
       else if(period==="month"){
-        const selected=/^\\d{4}-\\d{2}$/.test(monthInput?.value||"")?monthInput.value:localBusinessDate().slice(0,7);
+        const selected=/^\d{4}-\d{2}$/.test(monthInput?.value||"")?monthInput.value:localBusinessDate().slice(0,7);
         if(monthInput&&!monthInput.value)monthInput.value=selected;
         const [y,m]=selected.split("-").map(Number);start=new Date(y,m-1,1);end=new Date(y,m,1);
         if(y===now.getFullYear()&&m===now.getMonth()+1)end=now;
@@ -1783,9 +1783,9 @@
         const v=products.get(name)||{quantity:0,revenue:0};v.quantity+=qty;v.revenue+=qty*price;products.set(name,v);
       });});
       const catalog=new Map((reportProductsCache||[]).map(p=>[String(p.name||"").trim().toLocaleLowerCase("es-AR"),p]));
-      let productCosts=0,costsComplete=delivered.length>0&&products.size>0;
+      let productCosts=0,costsComplete=delivered.length===0||products.size>0;
       for(const [name,data] of products){const p=catalog.get(name.toLocaleLowerCase("es-AR"));const c=p?.cost===null||p?.cost===undefined||p?.cost===""?null:Number(p.cost);if(c===null||!Number.isFinite(c)||c<0)costsComplete=false;else productCosts+=c*data.quantity;}
-      const expenses=(reportExpensesCache||[]).filter(e=>{const raw=String(e.expense_date||"");const d=/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)?new Date(raw+"T12:00:00"):null;return d&&d>=start&&d<end;});
+      const expenses=(reportExpensesCache||[]).filter(e=>{const raw=String(e.expense_date||"");const d=/^\d{4}-\d{2}-\d{2}$/.test(raw)?new Date(raw+"T12:00:00"):null;return d&&d>=start&&d<end;});
       const expenseTotal=expenses.reduce((n,e)=>n+Number(e.amount||0),0),profit=costsComplete?revenue-productCosts-expenseTotal:null;
       const summary=document.getElementById("reportSummary");summary.replaceChildren();
       [["Ventas entregadas",money(revenue)],["Pedidos entregados",delivered.length],["Pedidos cancelados",cancelled],["Promedio por entrega",money(delivered.length?revenue/delivered.length:0)],["Costos de productos",costsComplete?money(productCosts):"Faltan costos"],["Gastos registrados",money(expenseTotal)],["Ganancia estimada",profit===null?"Incompleta":money(profit)]].forEach(([label,value])=>{
