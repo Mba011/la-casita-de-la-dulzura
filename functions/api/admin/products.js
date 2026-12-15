@@ -31,6 +31,10 @@ async function ensureProductsTable(DB) {
     sort_order INTEGER NOT NULL DEFAULT 0,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
   )`).run();
+  const columns = await DB.prepare("PRAGMA table_info(products)").all();
+  if (!(columns.results || []).some(column => column.name === "cost")) {
+    await DB.prepare("ALTER TABLE products ADD COLUMN cost INTEGER").run();
+  }
   const count = await DB.prepare("SELECT COUNT(*) AS total FROM products").first();
   if (!count || Number(count.total) === 0) {
     const defaults = [
@@ -49,17 +53,19 @@ function validProduct(body) {
   const description = String(body.description || "").trim();
   const image = String(body.image || "").trim();
   const price = body.price === "" || body.price === null ? null : Number(body.price);
+  const cost = body.cost === "" || body.cost === null || body.cost === undefined ? null : Number(body.cost);
   if (!name || name.length > 100 || description.length > 500 || image.length > 1000) return null;
   if (price !== null && (!Number.isInteger(price) || price < 0 || price > 100000000)) return null;
+  if (cost !== null && (!Number.isInteger(cost) || cost < 0 || cost > 100000000)) return null;
   if (image && !(image.startsWith("/") || /^https:\/\//i.test(image)) && !/^[a-zA-Z0-9._-]+$/.test(image)) return null;
-  return { name, description, image, price };
+  return { name, description, image, price, cost };
 }
 
 export async function onRequestGet({ request, env }) {
   if (!await isAdmin(request, env)) return Response.json({ error: "Sesión vencida." }, { status: 401 });
   try {
     await ensureProductsTable(env.DB);
-    const result = await env.DB.prepare("SELECT id,name,description,price,image,active,sort_order FROM products ORDER BY sort_order,id").all();
+    const result = await env.DB.prepare("SELECT id,name,description,price,cost,image,active,sort_order FROM products ORDER BY sort_order,id").all();
     return Response.json({ success: true, products: result.results });
   } catch { return Response.json({ error: "No se pudieron cargar los productos." }, { status: 500 }); }
 }
@@ -71,8 +77,8 @@ export async function onRequestPost({ request, env }) {
     const product = validProduct(await request.json());
     if (!product) return Response.json({ error: "Revisá el nombre, precio, descripción y foto." }, { status: 400 });
     const max = await env.DB.prepare("SELECT COALESCE(MAX(sort_order),-1)+1 AS next FROM products").first();
-    await env.DB.prepare("INSERT INTO products (name,description,price,image,sort_order) VALUES (?,?,?,?,?)")
-      .bind(product.name,product.description,product.price,product.image,Number(max.next)).run();
+    await env.DB.prepare("INSERT INTO products (name,description,price,cost,image,sort_order) VALUES (?,?,?,?,?,?)")
+      .bind(product.name,product.description,product.price,product.cost,product.image,Number(max.next)).run();
     return Response.json({ success: true });
   } catch (error) {
     return Response.json({ error: String(error).includes("UNIQUE") ? "Ya existe un producto con ese nombre." : "No se pudo guardar el producto." }, { status: 400 });
@@ -87,8 +93,8 @@ export async function onRequestPut({ request, env }) {
     const id = Number(body.id);
     const product = validProduct(body);
     if (!Number.isInteger(id) || id < 1 || !product) return Response.json({ error: "Revisá los datos del producto." }, { status: 400 });
-    const result = await env.DB.prepare("UPDATE products SET name=?,description=?,price=?,image=?,active=? WHERE id=?")
-      .bind(product.name,product.description,product.price,product.image,body.active === false ? 0 : 1,id).run();
+    const result = await env.DB.prepare("UPDATE products SET name=?,description=?,price=?,cost=?,image=?,active=? WHERE id=?")
+      .bind(product.name,product.description,product.price,product.cost,product.image,body.active === false ? 0 : 1,id).run();
     if (!result.meta.changes) return Response.json({ error: "Producto no encontrado." }, { status: 404 });
     return Response.json({ success: true });
   } catch (error) {
