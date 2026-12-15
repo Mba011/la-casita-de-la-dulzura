@@ -17,6 +17,10 @@ button{width:100%;margin-top:12px;border:0;border-radius:22px;background:var(--p
 #result{margin-top:20px;padding:16px;border-radius:12px;background:#fff4f7;display:none;line-height:1.6}
 .muted{color:#8e727e;font-size:13px}
 a{color:#b84f79}
+.file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;z-index:-1}
+.file-row{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.file-button{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;margin:0;padding:10px 16px;border-radius:18px;background:#f7dce6;color:var(--dark);font-size:14px;font-weight:bold;cursor:pointer}
+.file-name{display:block;max-width:100%;overflow-wrap:anywhere;font-size:13px;color:#765563;line-height:1.4}
 </style>
 </head>
 <body>
@@ -75,7 +79,8 @@ async function checkOrder(code) {
       paymentDetails +
       (order.status === "accepted" && order.payment_status === "unpaid"
         ? "<hr><h3>Enviar comprobante</h3><p class='muted'>Podés subir una foto JPG/PNG o un PDF de hasta 5 MB.</p>" +
-          "<form id='receiptForm'><input id='receiptFile' type='file' accept='image/jpeg,image/png,application/pdf' required>" +
+          "<form id='receiptForm'><div class='file-row'><input class='file-input' id='receiptFile' type='file' accept='image/jpeg,image/png,application/pdf' required>" +
+          "<label class='file-button' for='receiptFile'>Elegir archivo</label><span id='receiptFileName' class='file-name'>Ningún archivo seleccionado</span></div>" +
           "<button id='receiptButton' type='submit'>Enviar comprobante</button></form><p id='receiptMessage' class='muted'></p>"
         : order.payment_status === "reviewing"
           ? "<hr><p><strong>Ya recibimos tu comprobante.</strong> Estamos revisando el pago.</p>"
@@ -84,6 +89,12 @@ async function checkOrder(code) {
 
     const receiptForm = document.getElementById("receiptForm");
     if (receiptForm) {
+      const receiptFile = document.getElementById("receiptFile");
+      receiptFile.addEventListener("change", () => {
+        document.getElementById("receiptFileName").textContent = receiptFile.files && receiptFile.files[0]
+          ? receiptFile.files[0].name
+          : "Ningún archivo seleccionado";
+      });
       receiptForm.addEventListener("submit", async event => {
         event.preventDefault();
         const fileInput = document.getElementById("receiptFile");
