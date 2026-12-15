@@ -1290,7 +1290,7 @@
           const newOrders = incomingOrders.filter(order => !previousIds.has(String(order.id)));
           if (newOrders.length) {
             playNewOrderSound();
-            ordersMessage.textContent = "¡Llegó " + newOrders.length + (newOrders.length === 1 ? " pedido nuevo!" : " pedidos nuevos!") ;
+            ordersMessage.dataset.newOrders = String(newOrders.length);
           }
         }
         knownOrderIds = incomingOrders.map(order => String(order.id));
@@ -1298,9 +1298,11 @@
         renderCustomers();
         renderSalesReports();
         updateFilterDateLimits();
-        ordersMessage.textContent = allOrders.length
-          ? "Pedidos encontrados: " + allOrders.length
-          : "Todavía no hay pedidos.";
+        const newCount = Number(ordersMessage.dataset.newOrders || 0);
+        ordersMessage.textContent = newCount
+          ? "¡Llegaron " + newCount + (newCount === 1 ? " pedido nuevo!" : " pedidos nuevos!") + " · " + allOrders.length + " pedidos en total."
+          : (allOrders.length ? "Pedidos encontrados: " + allOrders.length : "Todavía no hay pedidos.");
+        ordersMessage.dataset.newOrders = "0";
         renderFilteredOrders();
 
       } catch (error) {
