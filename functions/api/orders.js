@@ -1,6 +1,14 @@
 
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 
+function createTrackingCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
 export async function onRequestPost({ request, env }) {
   try {
     const order = await request.json();
@@ -18,8 +26,11 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    const trackingCode = createTrackingCode();
+
     const result = await env.DB.prepare(`
       INSERT INTO orders (
+        tracking_code,
         customer_name,
         fulfillment,
         address,
@@ -29,8 +40,9 @@ export async function onRequestPost({ request, env }) {
         items_json,
         total,
         deposit
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
+      trackingCode,
       order.customer_name,
       order.fulfillment,
       order.address || null,
@@ -89,7 +101,8 @@ export async function onRequestPost({ request, env }) {
 
     return Response.json({
       success: true,
-      order_id: result.meta.last_row_id
+      order_id: result.meta.last_row_id,
+      tracking_code: trackingCode
     });
 
   } catch (error) {
