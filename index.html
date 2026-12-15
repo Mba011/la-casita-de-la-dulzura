@@ -205,6 +205,7 @@ function renderProducts() {
     const card = document.createElement("article"); card.className = "card";
     if (p.image) { const img = document.createElement("img"); img.src = p.image; img.alt = p.name; img.loading = "lazy"; card.appendChild(img); }
     const title = document.createElement("h3"); title.textContent = p.name;
+    if (p.description) { const description = document.createElement("p"); description.textContent = p.description; description.className = "muted"; card.appendChild(description); }
     const price = document.createElement("div"); price.className = "price"; price.textContent = p.price === null ? "Precio a consultar" : money(p.price);
     const add = document.createElement("button"); add.disabled = p.price === null; add.textContent = p.price === null ? "Próximamente" : "Agregar al carrito";
     if (p.price !== null) add.onclick = () => { cart[i] = (cart[i] || 0) + 1; renderCart(); };
