@@ -12,7 +12,7 @@ main{max-width:520px;margin:35px auto;background:white;border:1px solid #f4d5df;
 h1{font-family:Georgia,serif;text-align:center;font-size:29px}
 p{text-align:center;line-height:1.5}
 label{display:block;font-weight:bold;margin:20px 0 7px}
-input{width:100%;padding:13px;border:1px solid #e7cbd5;border-radius:10px;font:inherit;color:var(--dark)}
+input,textarea,select{width:100%;padding:13px;border:1px solid #e7cbd5;border-radius:10px;font:inherit;color:var(--dark)}\ntextarea{min-height:95px;resize:vertical}
 button{width:100%;margin-top:12px;border:0;border-radius:22px;background:var(--pink);color:white;padding:13px;font-weight:bold;font-size:16px}
 #result{margin-top:20px;padding:16px;border-radius:12px;background:#fff4f7;display:none;line-height:1.6}
 .muted{color:#8e727e;font-size:13px}
@@ -85,7 +85,50 @@ async function checkOrder(code) {
         : order.payment_status === "reviewing"
           ? "<hr><p><strong>Ya recibimos tu comprobante.</strong> Estamos revisando el pago.</p>"
           : "") +
+      (order.status === "delivered" && !order.has_review
+        ? "<hr><h3>¿Cómo fue tu experiencia?</h3><p class='muted'>Tu opinión nos ayuda a seguir mejorando.</p>" +
+          "<label for='reviewRating'>Puntuación</label><select id='reviewRating'><option value='5'>⭐⭐⭐⭐⭐ - Excelente</option><option value='4'>⭐⭐⭐⭐ - Muy bueno</option><option value='3'>⭐⭐⭐ - Bueno</option><option value='2'>⭐⭐ - Regular</option><option value='1'>⭐ - Malo</option></select>" +
+          "<label for='reviewComment'>Tu comentario</label><textarea id='reviewComment' maxlength='500' placeholder='Contanos qué te pareció tu compra (máximo 500 caracteres)'></textarea>" +
+          "<button id='reviewButton' type='button'>Enviar opinión</button><p id='reviewMessage' class='muted'></p>"
+        : order.has_review
+          ? "<hr><p><strong>¡Gracias por tu opinión!</strong> Ya recibimos tu puntuación y comentario.</p>"
+          : "") +
       "<p class='muted'>Guardá tu código para volver a consultar este pedido.</p>";
+
+    const reviewButton = document.getElementById("reviewButton");
+    if (reviewButton) {
+      const ratingInput = document.getElementById("reviewRating");
+      const commentInput = document.getElementById("reviewComment");
+      const message = document.getElementById("reviewMessage");
+      reviewButton.addEventListener("click", async () => {
+        const comment = commentInput.value.trim();
+        if (comment.length < 3) {
+          message.textContent = "Escribí un comentario de al menos 3 caracteres.";
+          return;
+        }
+        reviewButton.disabled = true;
+        reviewButton.textContent = "Enviando...";
+        message.textContent = "Guardando tu opinión...";
+        try {
+          const reviewResponse = await fetch("/api/reviews", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              code,
+              rating: Number(ratingInput.value),
+              comment
+            })
+          });
+          const reviewResult = await reviewResponse.json();
+          if (!reviewResponse.ok) throw new Error(reviewResult.error || "No se pudo guardar tu opinión.");
+          await checkOrder(code);
+        } catch (reviewError) {
+          message.textContent = reviewError.message || "No se pudo enviar tu opinión. Probá nuevamente.";
+          reviewButton.disabled = false;
+          reviewButton.textContent = "Enviar opinión";
+        }
+      });
+    }
 
     const receiptButton = document.getElementById("receiptButton");
     if (receiptButton) {
