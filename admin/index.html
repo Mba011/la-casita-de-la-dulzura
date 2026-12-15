@@ -88,6 +88,33 @@
     .delivered { background: #43865a; }
 
     .refresh { background: #70594d; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .stat-card {
+      background: #fff8f3;
+      border: 1px solid #f0ded5;
+      border-radius: 13px;
+      padding: 15px;
+      text-align: center;
+    }
+
+    .stat-card strong {
+      display: block;
+      font-size: 23px;
+      color: #9b5945;
+      margin-top: 7px;
+    }
+
+    .stat-card span {
+      font-size: 13px;
+      color: #76645c;
+    }
   </style>
 </head>
 
@@ -131,6 +158,12 @@
         <p class="message" id="ordersMessage"></p>
       </div>
 
+      <section class="panel">
+        <h2>Estadísticas de la tienda 📊</h2>
+        <div id="statsMessage" class="message">Cargando estadísticas...</div>
+        <div id="statsGrid" class="stats-grid"></div>
+      </section>
+
       <div id="ordersList"></div>
     </section>
 
@@ -150,6 +183,7 @@
       loginPanel.classList.add("hidden");
       dashboard.classList.remove("hidden");
       loadOrders();
+      loadStats();
       updatePushStatus();
     }
 
@@ -383,6 +417,57 @@
       return card;
     }
 
+    async function loadStats() {
+      const message = document.getElementById("statsMessage");
+      const grid = document.getElementById("statsGrid");
+      message.textContent = "Actualizando estadísticas...";
+      grid.replaceChildren();
+
+      try {
+        const response = await fetch("/api/admin/stats", {
+          credentials: "same-origin"
+        });
+
+        if (response.status === 401) {
+          dashboard.classList.add("hidden");
+          loginPanel.classList.remove("hidden");
+          loginMessage.textContent = "La sesión venció. Iniciá sesión nuevamente.";
+          return;
+        }
+
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "No se pudieron cargar las estadísticas.");
+
+        const s = result.stats;
+        const cards = [
+          ["Pedidos totales", s.total_orders],
+          ["Pendientes", s.pending_orders],
+          ["Aceptados", s.accepted_orders],
+          ["Entregados", s.delivered_orders],
+          ["Rechazados", s.rejected_orders],
+          ["Ventas entregadas", money(s.delivered_sales)],
+          ["Pagos confirmados", money(s.confirmed_payments)],
+          ["Opiniones", s.review_count],
+          ["Calificación promedio", Number(s.average_rating).toFixed(1) + " / 5 ⭐"]
+        ];
+
+        cards.forEach(([label, value]) => {
+          const card = document.createElement("div");
+          card.className = "stat-card";
+          const title = document.createElement("span");
+          title.textContent = label;
+          const number = document.createElement("strong");
+          number.textContent = value;
+          card.append(title, number);
+          grid.appendChild(card);
+        });
+
+        message.textContent = "Datos actualizados.";
+      } catch (error) {
+        message.textContent = error.message || "No se pudieron cargar las estadísticas.";
+      }
+    }
+
     async function loadOrders() {
       ordersMessage.textContent = "Cargando pedidos...";
       ordersList.replaceChildren();
@@ -459,7 +544,10 @@
     }
 
     document.getElementById("refreshButton")
-      .addEventListener("click", loadOrders);
+      .addEventListener("click", () => {
+        loadOrders();
+        loadStats();
+      });
 
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - base64String.length % 4) % 4);
