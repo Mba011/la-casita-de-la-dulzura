@@ -6,7 +6,7 @@ function fromBase64Url(value) {
 
 async function isAdmin(request, env) {
   const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)admin_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\s*)admin_session=([^;]+)/);
   if (!match || !env.SESSION_SECRET) return false;
   try {
     const [payload, signature] = match[1].split(".");
