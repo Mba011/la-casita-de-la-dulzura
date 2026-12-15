@@ -26,6 +26,36 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    const deliveryDate = String(order.delivery_date || "");
+    const deliveryTime = String(order.delivery_time || "");
+    const dateMatch = /^\\d{4}-\\d{2}-\\d{2}$/.test(deliveryDate);
+    const parsedDate = dateMatch ? new Date(deliveryDate + "T12:00:00Z") : null;
+    if (!dateMatch || !parsedDate || parsedDate.toISOString().slice(0, 10) !== deliveryDate) {
+      return Response.json({ error: "Elegí una fecha válida para el pedido." }, { status: 400 });
+    }
+    if (parsedDate.getUTCDay() === 0) {
+      return Response.json({ error: "Los domingos no realizamos entregas ni retiros." }, { status: 400 });
+    }
+    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(deliveryTime) || deliveryTime < "09:00" || deliveryTime > "20:00") {
+      return Response.json({ error: "El horario debe estar entre las 09:00 y las 20:00." }, { status: 400 });
+    }
+    const localParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Argentina/San_Juan",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).formatToParts(new Date()).reduce((parts, part) => {
+      parts[part.type] = part.value;
+      return parts;
+    }, {});
+    const today = localParts.year + "-" + localParts.month + "-" + localParts.day;
+    const currentTime = localParts.hour + ":" + localParts.minute;
+    if (deliveryDate < today) {
+      return Response.json({ error: "No podés elegir una fecha anterior a hoy." }, { status: 400 });
+    }
+    if (deliveryDate === today && deliveryTime <= currentTime) {
+      return Response.json({ error: "Elegí un horario posterior a la hora actual." }, { status: 400 });
+    }
+
     const itemCount = order.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
     const paymentOption = order.payment_option === "deposit" && itemCount >= 3
       ? "deposit"
