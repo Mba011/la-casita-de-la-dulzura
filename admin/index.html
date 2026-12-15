@@ -668,7 +668,8 @@
     const loginMessage = document.getElementById("loginMessage");
     const ordersMessage = document.getElementById("ordersMessage");
     const ordersList = document.getElementById("ordersList");
-    let allOrders = [];\n    let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);\n    let calendarSelectedDate = localDateKey(new Date());
+    let allOrders = [];
+    let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);\n    let calendarSelectedDate = localDateKey(new Date());
     let knownOrderIds = null;
     let orderSoundEnabled = false;
     let orderPollStarted = false;
@@ -739,7 +740,8 @@
       menuToggle.setAttribute("aria-expanded", String(open));
     }
     function showAdminSection(sectionId) {
-      if (sectionId === "financePanel") loadFinance();\n      if (sectionId === "calendarPanel") renderCalendar();
+      if (sectionId === "financePanel") loadFinance();
+      if (sectionId === "calendarPanel") renderCalendar();
       document.querySelectorAll(".admin-section").forEach(section => {
         section.classList.toggle("section-hidden", section.id !== sectionId);
       });
@@ -2167,7 +2169,81 @@
       downloadCsv("ventas-entregadas-la-casita-" + new Date().toISOString().slice(0,10) + ".csv",["Pedido","Fecha","Cliente","Teléfono","Modalidad","Total cobrado","Descuento","Cupón","Estado del pago"],rows);
     });
 
-    function renderCalendar() {\n      const grid = document.getElementById("calendarGrid");\n      if (!grid) return;\n      grid.replaceChildren();\n      const year = calendarMonth.getFullYear();\n      const month = calendarMonth.getMonth();\n      document.getElementById("calendarMonthLabel").textContent = calendarMonth.toLocaleDateString("es-AR", { month: "long", year: "numeric" });\n      const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;\n      const daysInMonth = new Date(year, month + 1, 0).getDate();\n      const today = localDateKey(new Date());\n      for (let i = 0; i < firstWeekday; i++) {\n        const blank = document.createElement("div");\n        grid.appendChild(blank);\n      }\n      for (let day = 1; day <= daysInMonth; day++) {\n        const date = localDateKey(new Date(year, month, day));\n        const dayOrders = allOrders.filter(order => orderCalendarDate(order) === date);\n        const delivered = dayOrders.filter(order => (order.status || "pending") === "delivered").length;\n        const button = document.createElement("button");\n        button.type = "button";\n        button.className = "calendar-day" + (date === calendarSelectedDate ? " selected" : "") + (date === today ? " today" : "");\n        button.disabled = dayOrders.length === 0;\n        const number = document.createElement("span");\n        number.textContent = String(day);\n        button.appendChild(number);\n        if (dayOrders.length) {\n          const count = document.createElement("span");\n          count.className = "day-count";\n          count.textContent = dayOrders.length + (dayOrders.length === 1 ? " pedido" : " pedidos");\n          button.appendChild(count);\n          const dots = document.createElement("span");\n          dots.className = "day-dots";\n          if (dayOrders.some(order => (order.status || "pending") !== "delivered" && (order.status || "pending") !== "rejected")) { const dot = document.createElement("i"); dot.className = "calendar-dot"; dots.appendChild(dot); }\n          if (delivered) { const dot = document.createElement("i"); dot.className = "calendar-dot done"; dots.appendChild(dot); }\n          button.appendChild(dots);\n        }\n        button.addEventListener("click", () => { calendarSelectedDate = date; renderCalendar(); renderCalendarDayOrders(); });\n        grid.appendChild(button);\n      }\n      renderCalendarDayOrders();\n    }\n\n    function renderCalendarDayOrders() {\n      const container = document.getElementById("calendarDayOrders");\n      if (!container) return;\n      const date = calendarSelectedDate;\n      document.getElementById("calendarDayTitle").textContent = "Pedidos del " + new Date(date + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });\n      const scheduled = allOrders.filter(order => orderCalendarDate(order) === date).sort((a,b) => String(a.delivery_time || "").localeCompare(String(b.delivery_time || "")));\n      container.replaceChildren();\n      if (!scheduled.length) { const empty = document.createElement("p"); empty.className = "message"; empty.textContent = "No hay pedidos programados para este día."; container.appendChild(empty); return; }\n      scheduled.forEach(order => {\n        const delivered = (order.status || "pending") === "delivered";\n        const card = document.createElement("article");\n        card.className = "order" + (delivered ? " calendar-delivered" : "");\n        const heading = document.createElement("h3");\n        heading.textContent = (order.delivery_time ? order.delivery_time + " · " : "") + "Pedido #" + order.id;\n        const status = document.createElement("span");\n        status.className = "calendar-status" + (delivered ? " done" : "");\n        const labels = { pending:"Pendiente", accepted:"Aceptado", preparing:"En preparación", out_for_delivery:"En camino", ready_for_pickup:"Listo para retirar", delivered:"Entregado", rejected:"Rechazado" };\n        status.textContent = labels[order.status || "pending"] || order.status || "Pendiente";\n        heading.appendChild(status);\n        const customer = document.createElement("p"); customer.textContent = "Cliente: " + (order.customer_name || "Sin nombre");\n        const fulfillment = document.createElement("p"); fulfillment.textContent = "Modalidad: " + (String(order.fulfillment || "").toLowerCase() === "delivery" ? "Delivery" : "Retiro");\n        const total = document.createElement("p"); total.textContent = "Total: " + money(order.total);\n        const open = document.createElement("button"); open.type = "button"; open.textContent = "Ver pedido"; open.style.width = "auto"; open.style.padding = "7px 11px"; open.style.marginTop = "5px";\n        open.addEventListener("click", () => { showAdminSection("ordersPanel"); document.getElementById("filterCustomer").value = String(order.customer_phone || order.customer_name || ""); document.getElementById("filterStatus").value = "all"; document.getElementById("filterFrom").value = ""; document.getElementById("filterTo").value = ""; renderFilteredOrders(); });\n        card.append(heading, customer, fulfillment, total, open);\n        container.appendChild(card);\n      });\n    }\n\n    document.getElementById("calendarPrev").addEventListener("click", () => { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1); renderCalendar(); });\n    document.getElementById("calendarNext").addEventListener("click", () => { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1); renderCalendar(); });\n\n    async function loadOrders() {
+    function renderCalendar() {
+      const grid = document.getElementById("calendarGrid");
+      if (!grid) return;
+      grid.replaceChildren();
+      const year = calendarMonth.getFullYear();
+      const month = calendarMonth.getMonth();
+      document.getElementById("calendarMonthLabel").textContent = calendarMonth.toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+      const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const today = localDateKey(new Date());
+      for (let i = 0; i < firstWeekday; i++) {
+        const blank = document.createElement("div");
+        grid.appendChild(blank);
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const date = localDateKey(new Date(year, month, day));
+        const dayOrders = allOrders.filter(order => orderCalendarDate(order) === date);
+        const delivered = dayOrders.filter(order => (order.status || "pending") === "delivered").length;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "calendar-day" + (date === calendarSelectedDate ? " selected" : "") + (date === today ? " today" : "");
+        button.disabled = dayOrders.length === 0;
+        const number = document.createElement("span");
+        number.textContent = String(day);
+        button.appendChild(number);
+        if (dayOrders.length) {
+          const count = document.createElement("span");
+          count.className = "day-count";
+          count.textContent = dayOrders.length + (dayOrders.length === 1 ? " pedido" : " pedidos");
+          button.appendChild(count);
+          const dots = document.createElement("span");
+          dots.className = "day-dots";
+          if (dayOrders.some(order => (order.status || "pending") !== "delivered" && (order.status || "pending") !== "rejected")) { const dot = document.createElement("i"); dot.className = "calendar-dot"; dots.appendChild(dot); }
+          if (delivered) { const dot = document.createElement("i"); dot.className = "calendar-dot done"; dots.appendChild(dot); }
+          button.appendChild(dots);
+        }
+        button.addEventListener("click", () => { calendarSelectedDate = date; renderCalendar(); renderCalendarDayOrders(); });
+        grid.appendChild(button);
+      }
+      renderCalendarDayOrders();
+    }
+
+    function renderCalendarDayOrders() {
+      const container = document.getElementById("calendarDayOrders");
+      if (!container) return;
+      const date = calendarSelectedDate;
+      document.getElementById("calendarDayTitle").textContent = "Pedidos del " + new Date(date + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+      const scheduled = allOrders.filter(order => orderCalendarDate(order) === date).sort((a,b) => String(a.delivery_time || "").localeCompare(String(b.delivery_time || "")));
+      container.replaceChildren();
+      if (!scheduled.length) { const empty = document.createElement("p"); empty.className = "message"; empty.textContent = "No hay pedidos programados para este día."; container.appendChild(empty); return; }
+      scheduled.forEach(order => {
+        const delivered = (order.status || "pending") === "delivered";
+        const card = document.createElement("article");
+        card.className = "order" + (delivered ? " calendar-delivered" : "");
+        const heading = document.createElement("h3");
+        heading.textContent = (order.delivery_time ? order.delivery_time + " · " : "") + "Pedido #" + order.id;
+        const status = document.createElement("span");
+        status.className = "calendar-status" + (delivered ? " done" : "");
+        const labels = { pending:"Pendiente", accepted:"Aceptado", preparing:"En preparación", out_for_delivery:"En camino", ready_for_pickup:"Listo para retirar", delivered:"Entregado", rejected:"Rechazado" };
+        status.textContent = labels[order.status || "pending"] || order.status || "Pendiente";
+        heading.appendChild(status);
+        const customer = document.createElement("p"); customer.textContent = "Cliente: " + (order.customer_name || "Sin nombre");
+        const fulfillment = document.createElement("p"); fulfillment.textContent = "Modalidad: " + (String(order.fulfillment || "").toLowerCase() === "delivery" ? "Delivery" : "Retiro");
+        const total = document.createElement("p"); total.textContent = "Total: " + money(order.total);
+        const open = document.createElement("button"); open.type = "button"; open.textContent = "Ver pedido"; open.style.width = "auto"; open.style.padding = "7px 11px"; open.style.marginTop = "5px";
+        open.addEventListener("click", () => { showAdminSection("ordersPanel"); document.getElementById("filterCustomer").value = String(order.customer_phone || order.customer_name || ""); document.getElementById("filterStatus").value = "all"; document.getElementById("filterFrom").value = ""; document.getElementById("filterTo").value = ""; renderFilteredOrders(); });
+        card.append(heading, customer, fulfillment, total, open);
+        container.appendChild(card);
+      });
+    }
+
+    document.getElementById("calendarPrev").addEventListener("click", () => { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1); renderCalendar(); });
+    document.getElementById("calendarNext").addEventListener("click", () => { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1); renderCalendar(); });
+
+    async function loadOrders() {
       ordersMessage.textContent = "Cargando pedidos...";
       ordersList.replaceChildren();
 
@@ -2202,7 +2278,8 @@
           }
         }
         knownOrderIds = incomingOrders.map(order => String(order.id));
-        allOrders = incomingOrders;\n        renderCalendar();
+        allOrders = incomingOrders;
+        renderCalendar();
         if (!document.getElementById("financePanel").classList.contains("section-hidden")) loadFinance();
         updatePendingOrdersAlert();
         renderCustomers();
