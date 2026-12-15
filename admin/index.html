@@ -352,6 +352,7 @@
 
       <section class="panel admin-section" id="statsPanel">
         <h2>Resumen y estadísticas 📊</h2>
+        <div id="pendingOrdersAlert" class="message" style="display:none;padding:12px;border-radius:10px;background:#fff3df;border:1px solid #f0d5a7;color:#79521d;font-weight:bold"></div>
         <div id="statsMessage" class="message">Cargando estadísticas...</div>
         <div id="statsGrid" class="stats-grid"></div>
         <h3 style="margin-top:22px">Productos más vendidos 🏆</h3>
@@ -394,6 +395,7 @@
       <section class="panel admin-section section-hidden" id="ordersPanel">
         <h2>Historial de pedidos 🗂️</h2>
         <p class="message">Buscá pedidos por cliente y filtrá por estado, modalidad, pago o fecha.</p>
+        <button type="button" id="exportOrdersButton" class="refresh" style="max-width:230px;margin:8px 0">⬇️ Descargar pedidos (CSV)</button>
         <div class="filters-grid">
           <div>
             <label for="filterCustomer">Cliente o teléfono</label>
@@ -835,6 +837,9 @@
       const statusText = {
         pending: "Pendiente",
         accepted: "Aceptado",
+        preparing: "En preparación",
+        out_for_delivery: "En camino",
+        ready_for_pickup: "Listo para retirar",
         rejected: "Rechazado",
         delivered: "Entregado"
       };
@@ -898,20 +903,21 @@
 
         actions.append(accept, reject);
         card.appendChild(actions);
-      } else if (status === "accepted") {
+      } else if (["accepted", "preparing", "out_for_delivery", "ready_for_pickup"].includes(status)) {
         const actions = document.createElement("div");
         actions.className = "actions";
-
-        const delivered = document.createElement("button");
-        delivered.className = "delivered";
-        delivered.textContent = "Marcar como entregado";
-        delivered.addEventListener("click", () => {
-          if (confirm("¿Confirmás que el cliente ya recibió su pedido?")) {
-            updateOrder(order.id, "delivered", actions);
-          }
+        const nextStatus = status === "accepted" ? "preparing"
+          : status === "preparing" ? (String(order.fulfillment).toLowerCase() === "delivery" ? "out_for_delivery" : "ready_for_pickup")
+          : "delivered";
+        const nextLabels = { preparing: "👩‍🍳 Comenzar preparación", out_for_delivery: "🛵 Marcar en camino", ready_for_pickup: "📦 Listo para retirar", delivered: "✓ Marcar como entregado" };
+        const next = document.createElement("button");
+        next.className = "delivered";
+        next.textContent = nextLabels[nextStatus];
+        next.addEventListener("click", () => {
+          const prompt = nextStatus === "delivered" ? "¿Confirmás que el cliente ya recibió su pedido?" : "¿Querés actualizar el pedido a «" + nextLabels[nextStatus] + "»?";
+          if (confirm(prompt)) updateOrder(order.id, nextStatus, actions);
         });
-
-        actions.appendChild(delivered);
+        actions.appendChild(next);
         card.appendChild(actions);
       }
 
@@ -1375,6 +1381,43 @@
 
     document.getElementById("customerSearch").addEventListener("input", renderCustomers);
 
+
+    function updatePendingOrdersAlert() {
+      const pending = allOrders.filter(order => (order.status || "pending") === "pending").length;
+      const alertBox = document.getElementById("pendingOrdersAlert");
+      if (!alertBox) return;
+      alertBox.style.display = pending ? "block" : "none";
+      alertBox.textContent = pending
+        ? "🔔 Tenés " + pending + (pending === 1 ? " pedido pendiente de revisar." : " pedidos pendientes de revisar.") + " Entrá a Pedidos para gestionarlos."
+        : "";
+    }
+
+    function exportOrdersCSV() {
+      if (!allOrders.length) {
+        alert("Todavía no hay pedidos para descargar.");
+        return;
+      }
+      const columns = ["Número","Fecha de creación","Cliente","Teléfono","Modalidad","Dirección","Fecha de entrega","Horario","Estado","Estado del pago","Productos","Total","Seña","Aclaraciones"];
+      const rows = allOrders.map(order => {
+        let items = [];
+        try { items = JSON.parse(order.items_json || "[]"); } catch {}
+        const products = Array.isArray(items) ? items.map(item => typeof item === "string" ? item : (item.name || item.product_name || "Producto") + " x" + (item.quantity || item.qty || 1)).join(" | ") : "";
+        return [order.id,order.created_at,order.customer_name,order.customer_phone,order.fulfillment,order.address,order.delivery_date,order.delivery_time,order.status,order.payment_status,products,order.total,order.deposit,order.notes];
+      });
+      const csvCell = value => '"' + String(value ?? "").replace(/"/g,'""').replace(/\r?\n/g," ") + '"';
+      const csv = "\uFEFF" + [columns,...rows].map(row => row.map(csvCell).join(";")).join("\r\n");
+      const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "pedidos-la-casita-" + new Date().toISOString().slice(0,10) + ".csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+    document.getElementById("exportOrdersButton").addEventListener("click", exportOrdersCSV);
+
     async function loadOrders() {
       ordersMessage.textContent = "Cargando pedidos...";
       ordersList.replaceChildren();
@@ -1411,6 +1454,7 @@
         }
         knownOrderIds = incomingOrders.map(order => String(order.id));
         allOrders = incomingOrders;
+        updatePendingOrdersAlert();
         renderCustomers();
         renderSalesReports();
         updateFilterDateLimits();
