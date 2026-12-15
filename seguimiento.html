@@ -99,7 +99,7 @@ async function checkOrder(code) {
             "</div></div>";
         })();
     const amountDue = Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total);
-    const paymentDetails = order.status === "accepted"
+    const paymentDetails = ["accepted", "preparing", "out_for_delivery", "ready_for_pickup"].includes(order.status)
       ? "<hr><h3>Datos para realizar la transferencia</h3>" +
         "<strong>Alias:</strong> LCDULZURA<br>" +
         "<strong>Titular:</strong> Lisandro Lautaro Castro Vedia<br>" +
@@ -116,7 +116,7 @@ async function checkOrder(code) {
       "<strong>Total:</strong> " + money(order.total) + "<br>" +
       (Number(order.deposit) > 0 ? "<strong>Seña:</strong> " + money(order.deposit) + "<br>" : "") +
       paymentDetails +
-      (order.status === "accepted" && order.payment_status === "unpaid"
+      (["accepted", "preparing", "out_for_delivery", "ready_for_pickup"].includes(order.status) && order.payment_status === "unpaid"
         ? "<hr><h3>Enviar comprobante</h3><p class='muted'>Podés subir una foto JPG/PNG o un PDF de hasta 5 MB.</p>" +
           "<div id='receiptUpload'><div class='file-row'><input class='file-input' id='receiptFile' type='file' accept='.jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf'></div>" +
           "<button id='receiptButton' type='button'>Enviar comprobante</button></div><p id='receiptMessage' class='muted'></p>"
