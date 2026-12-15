@@ -1,5 +1,19 @@
+async function ensureCouponFields(DB) {
+  await DB.prepare(`CREATE TABLE IF NOT EXISTS coupons (
+    code TEXT PRIMARY KEY, type TEXT NOT NULL, value INTEGER NOT NULL,
+    min_total INTEGER NOT NULL DEFAULT 0, expires_at TEXT, max_uses INTEGER,
+    uses INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+  const columns = await DB.prepare("PRAGMA table_info(orders)").all();
+  const names = new Set((columns.results || []).map(column => column.name));
+  if (!names.has("coupon_code")) await DB.prepare("ALTER TABLE orders ADD COLUMN coupon_code TEXT").run();
+  if (!names.has("discount")) await DB.prepare("ALTER TABLE orders ADD COLUMN discount INTEGER NOT NULL DEFAULT 0").run();
+}
+
 export async function onRequestGet({ request, env }) {
   try {
+    await ensureCouponFields(env.DB);
     const url = new URL(request.url);
     const code = (url.searchParams.get("code") || "").trim();
 
