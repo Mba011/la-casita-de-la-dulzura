@@ -6,7 +6,7 @@ function fromBase64Url(value) {
 
 async function isAdmin(request, env) {
   const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)admin_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\s*)admin_session=([^;]+)/);
   if (!match || !env.SESSION_SECRET) return false;
   try {
     const parts = match[1].split(".");
@@ -52,7 +52,7 @@ export async function onRequestPost({ request, env }) {
     const amount = Number(body.amount);
     const expenseDate = String(body.expense_date || "");
     if (!description || !Number.isInteger(amount) || amount <= 0 || amount > 100000000 ||
-        !/^\\d{4}-\\d{2}-\\d{2}$/.test(expenseDate)) {
+        !/^\d{4}-\d{2}-\d{2}$/.test(expenseDate)) {
       return Response.json({ error: "Completá el concepto, un importe válido y la fecha." }, { status: 400 });
     }
     await env.DB.prepare("INSERT INTO business_expenses (description,category,amount,expense_date) VALUES (?,?,?,?)")
