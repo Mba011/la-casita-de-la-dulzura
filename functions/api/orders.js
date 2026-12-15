@@ -66,6 +66,26 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: "Elegí un horario posterior a la hora actual." }, { status: 400 });
     }
 
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS products (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      description TEXT NOT NULL DEFAULT '',
+      price INTEGER,
+      image TEXT NOT NULL DEFAULT '',
+      active INTEGER NOT NULL DEFAULT 1,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )`).run();
+    const currentProducts = await env.DB.prepare("SELECT name, price FROM products WHERE active = 1").all();
+    const currentPrices = new Map(currentProducts.results.map(product => [product.name, product.price]));
+    for (const item of order.items) {
+      const name = String(item.name || "").trim();
+      if (!currentPrices.has(name)) {
+        return Response.json({ error: "Uno de los productos ya no está disponible. Actualizá la página y revisá tu pedido." }, { status: 400 });
+      }
+      item.price = currentPrices.get(name);
+    }
+
     const itemCount = order.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
     const itemsSubtotal = order.items.reduce((sum, item) => {
       const price = Number(item.price);
