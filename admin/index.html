@@ -238,6 +238,11 @@
     .admin-sidebar{position:fixed;z-index:50;top:0;left:0;bottom:0;width:min(290px,85vw);padding:22px 16px;background:#fff;border-right:1px solid #eadbd4;box-shadow:8px 0 30px #0002;transform:translateX(-110%);transition:transform .22s ease;overflow-y:auto}
     .admin-sidebar.open{transform:translateX(0)}
     .sidebar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .sidebar-tools{margin-top:18px;padding-top:14px;border-top:1px solid #eadbd4}
+    .sidebar-tools-title{margin:0 0 8px 4px;font-size:13px;font-weight:bold;color:#8d6557}
+    .sidebar-tools .nav-link{margin:5px 0;padding:11px 10px}
+    .sidebar-tool-message{margin:2px 4px 9px;font-size:12px;line-height:1.35;color:#76645c}
+    .sidebar-tools button:disabled{opacity:.65;cursor:default}
     .sidebar-head strong{font-size:18px}
     .sidebar-close{width:42px;margin:0;padding:8px;background:#f3e8e2;color:#49352d}
     .nav-link{display:flex;align-items:center;gap:12px;width:100%;margin:7px 0;padding:14px 13px;text-align:left;background:transparent;color:#49352d;border-radius:12px}
@@ -286,12 +291,6 @@
           </div>
           <button class="refresh" id="refreshButton" aria-label="Actualizar datos">↻</button>
         </div>
-        <div class="topbar-notifications">
-          <button id="enableNotifications">🔔 Activar notificaciones</button>
-          <button id="enableOrderSound" type="button" style="background:#70594d">🔊 Activar sonido</button>
-          <p class="message" id="pushMessage"></p>
-          <p class="message" id="soundMessage"></p>
-        </div>
         <p class="message" id="ordersMessage"></p>
       </div>
 
@@ -303,6 +302,14 @@
         <button type="button" class="nav-link" data-section="productsAdminPanel"><span>🧁</span> Productos</button>
         <button type="button" class="nav-link" data-section="customersPanel"><span>👥</span> Clientes</button>
         <button type="button" class="nav-link" data-section="salesReportsPanel"><span>📈</span> Informes de ventas</button>
+        <div style="border-top:1px solid #eadbd4;margin:18px 0 10px"></div>
+        <div class="sidebar-tools">
+          <p class="sidebar-tools-title">Avisos de pedidos</p>
+          <button type="button" class="nav-link" id="enableNotifications"><span>🔔</span> Activar notificaciones</button>
+          <p class="sidebar-tool-message" id="pushMessage"></p>
+          <button type="button" class="nav-link" id="enableOrderSound"><span>🔊</span> Activar sonido</button>
+          <p class="sidebar-tool-message" id="soundMessage"></p>
+        </div>
         <div style="border-top:1px solid #eadbd4;margin:18px 0 10px"></div>
         <button type="button" class="nav-link" id="sidebarRefresh"><span>↻</span> Actualizar datos</button>
         <button type="button" class="nav-link" id="logoutButton" style="color:#b94d4d"><span>🚪</span> Cerrar sesión</button>
