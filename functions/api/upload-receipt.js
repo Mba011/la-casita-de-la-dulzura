@@ -83,7 +83,7 @@ export async function onRequestPost({ request, env }) {
     return Response.json({ success: true, message: "Comprobante recibido. Queda pendiente de revisión." });
   } catch (error) {
     const detail = error?.cause?.code || error?.cause?.message || error?.message || error?.name || "Error desconocido";
-    const shortDetail = String(detail).replace(/https?:\\/\\/\\S+/g, "[dirección]").slice(0, 110);
+    const shortDetail = String(detail).replace(/https?:\/\/\S+/g, "[dirección]").slice(0, 110);
     console.error("Receipt processing error:", detail);
     return Response.json({ error: "No se pudo conectar con el almacenamiento: " + shortDetail }, { status: 500 });
   }
