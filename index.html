@@ -38,6 +38,7 @@ footer{text-align:center;padding:28px;color:#8e727e}
 <h2>Datos del pedido</h2>
 <form id="orderForm">
 <label for="name">Tu nombre</label><input id="name" required placeholder="¿Cómo te llamás?">
+<label for="customerPhone">Tu teléfono (con código de área)</label><input id="customerPhone" type="tel" required autocomplete="tel" placeholder="+54 9 264 ..."><p class="muted">Lo usamos para identificar tu pedido y poder contactarte si hace falta.</p>
 <label for="method">¿Cómo querés recibirlo?</label><select id="method"><option value="Retiro">Retiro</option><option value="Delivery">Delivery</option></select>
 <div id="addressWrap" hidden>
   <label for="addressType">¿Cómo querés indicar la dirección?</label>
@@ -277,6 +278,7 @@ document.getElementById("orderForm").onsubmit = async e => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         customer_name: document.getElementById("name").value,
+        customer_phone: document.getElementById("customerPhone").value,
         fulfillment: document.getElementById("method").value,
         address: addressValue,
         delivery_reference: isDelivery ? document.getElementById("deliveryReference").value.trim() : "",
