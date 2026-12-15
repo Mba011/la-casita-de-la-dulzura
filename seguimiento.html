@@ -51,6 +51,7 @@ const paymentNames = {
   reviewing: "Comprobante recibido, pendiente de revisión"
 };
 async function checkOrder(code) {
+  history.replaceState(null, "", "/seguimiento.html?code=" + encodeURIComponent(code));
   resultBox.style.display = "block";
   resultBox.textContent = "Buscando tu pedido...";
   button.disabled = true;
