@@ -26,6 +26,11 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    const customerPhone = String(order.customer_phone || "").replace(/\D/g, "");
+    if (customerPhone.length < 8 || customerPhone.length > 15) {
+      return Response.json({ error: "Ingresá un teléfono válido con código de área." }, { status: 400 });
+    }
+
     const deliveryDate = String(order.delivery_date || "");
     const deliveryTime = String(order.delivery_time || "");
     const dateMatch = /^\d{4}-\d{2}-\d{2}$/.test(deliveryDate);
@@ -90,6 +95,7 @@ export async function onRequestPost({ request, env }) {
       INSERT INTO orders (
         tracking_code,
         customer_name,
+        customer_phone,
         fulfillment,
         address,
         delivery_date,
@@ -99,10 +105,11 @@ export async function onRequestPost({ request, env }) {
         total,
         deposit,
         payment_method
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
       trackingCode,
       order.customer_name,
+      customerPhone,
       order.fulfillment,
       order.address || null,
       order.delivery_date || null,
