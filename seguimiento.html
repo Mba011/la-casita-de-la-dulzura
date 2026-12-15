@@ -19,7 +19,7 @@ button{width:100%;margin-top:12px;border:0;border-radius:22px;background:var(--p
 a{color:#b84f79}
 .file-row{margin-top:12px}
 .file-input{display:block;width:100%;padding:9px;background:#fff;border:1px solid #e7cbd5;border-radius:10px;font-size:13px}
-.file-input::file-selector-button{border:0;border-radius:16px;background:#f7dce6;color:var(--dark);padding:9px 12px;margin-right:9px;font-weight:bold;cursor:pointer}
+.file-input::file-selector-button{border:0;border-radius:16px;background:#f7dce6;color:var(--dark);padding:9px 12px;margin-right:9px;font-weight:bold;cursor:pointer}\n#receiptMessage{overflow-wrap:anywhere;word-break:break-word;font-size:12px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -80,36 +80,45 @@ async function checkOrder(code) {
       paymentDetails +
       (order.status === "accepted" && order.payment_status === "unpaid"
         ? "<hr><h3>Enviar comprobante</h3><p class='muted'>Podés subir una foto JPG/PNG o un PDF de hasta 5 MB.</p>" +
-          "<form id='receiptForm'><div class='file-row'><input class='file-input' id='receiptFile' type='file' accept='image/jpeg,image/png,application/pdf' required></div>" +
-          "<button id='receiptButton' type='submit'>Enviar comprobante</button></form><p id='receiptMessage' class='muted'></p>"
+          "<div id='receiptUpload'><div class='file-row'><input class='file-input' id='receiptFile' type='file' accept='.jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf'></div>" +
+          "<button id='receiptButton' type='button'>Enviar comprobante</button></div><p id='receiptMessage' class='muted'></p>"
         : order.payment_status === "reviewing"
           ? "<hr><p><strong>Ya recibimos tu comprobante.</strong> Estamos revisando el pago.</p>"
           : "") +
       "<p class='muted'>Guardá tu código para volver a consultar este pedido.</p>";
 
-    const receiptForm = document.getElementById("receiptForm");
-    if (receiptForm) {
-      receiptForm.addEventListener("submit", async event => {
-        event.preventDefault();
-        const fileInput = document.getElementById("receiptFile");
-        const uploadButton = document.getElementById("receiptButton");
-        const message = document.getElementById("receiptMessage");
-        if (!fileInput.files || !fileInput.files[0]) return;
+    const receiptButton = document.getElementById("receiptButton");
+    if (receiptButton) {
+      const fileInput = document.getElementById("receiptFile");
+      const message = document.getElementById("receiptMessage");
+      fileInput.addEventListener("change", () => {
+        message.textContent = fileInput.files && fileInput.files[0]
+          ? "Archivo seleccionado: " + fileInput.files[0].name
+          : "";
+      });
+      receiptButton.addEventListener("click", async () => {
+        if (!fileInput.files || !fileInput.files[0]) {
+          message.textContent = "Primero seleccioná una foto o un PDF.";
+          return;
+        }
         const payload = new FormData();
         payload.append("code", code);
         payload.append("receipt", fileInput.files[0]);
-        uploadButton.disabled = true;
-        uploadButton.textContent = "Enviando...";
+        receiptButton.disabled = true;
+        receiptButton.textContent = "Enviando...";
         message.textContent = "Subiendo comprobante...";
         try {
           const uploadResponse = await fetch("/api/upload-receipt", { method: "POST", body: payload });
           const uploadResult = await uploadResponse.json();
-          if (!uploadResponse.ok) throw new Error(uploadResult.error || "No se pudo enviar el comprobante.");
+          if (!uploadResponse.ok) {
+            const shortError = uploadResult.error || "No se pudo enviar el comprobante.";
+            throw new Error(shortError.length > 110 ? shortError.slice(0, 107) + "..." : shortError);
+          }
           await checkOrder(code);
         } catch (uploadError) {
-          message.textContent = uploadError.message;
-          uploadButton.disabled = false;
-          uploadButton.textContent = "Enviar comprobante";
+          message.textContent = uploadError.message || "No se pudo subir el archivo. Probá nuevamente.";
+          receiptButton.disabled = false;
+          receiptButton.textContent = "Enviar comprobante";
         }
       });
     }
