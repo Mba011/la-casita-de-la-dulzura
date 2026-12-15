@@ -12,10 +12,13 @@ export async function onRequestGet({ request, env }) {
     }
 
     const result = await env.DB.prepare(`
-      SELECT tracking_code, status, payment_method, payment_status,
-             total, deposit, created_at
+      SELECT orders.tracking_code, orders.status, orders.payment_method,
+             orders.payment_status, orders.total, orders.deposit, orders.created_at,
+             EXISTS (
+               SELECT 1 FROM reviews WHERE reviews.order_id = orders.id
+             ) AS has_review
       FROM orders
-      WHERE tracking_code = ?
+      WHERE orders.tracking_code = ?
       LIMIT 1
     `).bind(code).first();
 
@@ -35,7 +38,8 @@ export async function onRequestGet({ request, env }) {
         payment_status: result.payment_status,
         total: result.total,
         deposit: result.deposit,
-        created_at: result.created_at
+        created_at: result.created_at,
+        has_review: Boolean(result.has_review)
       }
     });
   } catch (error) {
