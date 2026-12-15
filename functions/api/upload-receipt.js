@@ -82,7 +82,8 @@ export async function onRequestPost({ request, env }) {
 
     return Response.json({ success: true, message: "Comprobante recibido. Queda pendiente de revisión." });
   } catch (error) {
-    console.error("Receipt processing error:", error);
-    return Response.json({ error: "No se pudo procesar el comprobante. Error interno: " + String(error?.message || error).slice(0, 180) }, { status: 500 });
+    const detail = error?.cause?.code || error?.name || "Error desconocido";
+    console.error("Receipt processing error:", detail, error?.cause?.message || "");
+    return Response.json({ error: "No se pudo conectar con el almacenamiento (" + detail + ")." }, { status: 500 });
   }
 }
