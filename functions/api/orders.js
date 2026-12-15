@@ -1,4 +1,6 @@
 
+import { buildPushPayload } from "@block65/webcrypto-web-push";
+
 export async function onRequestPost({ request, env }) {
   try {
     const order = await request.json();
@@ -40,10 +42,56 @@ export async function onRequestPost({ request, env }) {
       Number(order.deposit || 0)
     ).run();
 
+    try {
+      const subscriptions = await env.DB.prepare(`
+        SELECT endpoint, subscription_json
+        FROM push_subscriptions
+      `).all();
+
+      const vapid = {
+        subject: env.VAPID_SUBJECT,
+        publicKey: env.PUSH_PUBLIC_KEY,
+        privateKey: env.VAPID_PRIVATE_KEY
+      };
+
+      await Promise.allSettled(
+        subscriptions.results.map(async (row) => {
+          const subscription = JSON.parse(row.subscription_json);
+
+          const payload = await buildPushPayload(
+            {
+              data: {
+                title: "¡Nuevo pedido!",
+                body: "Entró un pedido a La casita de la dulzura."
+              },
+              options: { ttl: 60 }
+            },
+            subscription,
+            vapid
+          );
+
+          const response = await fetch(
+            subscription.endpoint,
+            payload
+          );
+
+          if (response.status === 404 || response.status === 410) {
+            await env.DB.prepare(`
+              DELETE FROM push_subscriptions
+              WHERE endpoint = ?
+            `).bind(row.endpoint).run();
+          }
+        })
+      );
+    } catch (pushError) {
+      // Un error de notificaciones no cancela el pedido.
+    }
+
     return Response.json({
       success: true,
       order_id: result.meta.last_row_id
     });
+
   } catch (error) {
     return Response.json(
       { error: "No se pudo guardar el pedido" },
