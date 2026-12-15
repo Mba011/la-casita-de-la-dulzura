@@ -265,6 +265,7 @@
         <button type="button" class="nav-link" data-section="salesReportsPanel"><span>📈</span> Informes de ventas</button>
         <div style="border-top:1px solid #eadbd4;margin:18px 0 10px"></div>
         <button type="button" class="nav-link" id="sidebarRefresh"><span>↻</span> Actualizar datos</button>
+        <button type="button" class="nav-link" id="logoutButton" style="color:#b94d4d"><span>🚪</span> Cerrar sesión</button>
       </aside>
       <div class="admin-content">
       <section class="panel admin-section section-hidden" id="productsAdminPanel">
@@ -394,6 +395,26 @@
     });
     document.getElementById("sidebarRefresh").addEventListener("click", () => {
       loadOrders(); loadStats(); loadAdminProducts(); setMenuOpen(false);
+    });
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      const button = document.getElementById("logoutButton");
+      button.disabled = true;
+      button.innerHTML = "<span>⏳</span> Cerrando sesión...";
+      try {
+        const response = await fetch("/api/logout", {
+          method: "POST",
+          credentials: "same-origin"
+        });
+        if (!response.ok) throw new Error("No se pudo cerrar la sesión.");
+        setMenuOpen(false);
+        dashboard.classList.add("hidden");
+        loginPanel.classList.remove("hidden");
+        loginMessage.textContent = "Sesión cerrada correctamente.";
+      } catch (error) {
+        alert(error.message);
+        button.disabled = false;
+        button.innerHTML = "<span>🚪</span> Cerrar sesión";
+      }
     });
 
     function showDashboard() {
