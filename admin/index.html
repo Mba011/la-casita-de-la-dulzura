@@ -321,6 +321,7 @@
         <button type="button" class="nav-link active" data-section="statsPanel"><span>📊</span> Resumen</button>
         <button type="button" class="nav-link" data-section="ordersPanel"><span>🧾</span> Pedidos</button>
         <button type="button" class="nav-link" data-section="productsAdminPanel"><span>🧁</span> Productos</button>
+        <button type="button" class="nav-link" data-section="couponsAdminPanel"><span>🎟️</span> Promociones</button>
         <button type="button" class="nav-link" data-section="customersPanel"><span>👥</span> Clientes</button>
         <button type="button" class="nav-link" data-section="salesReportsPanel"><span>📈</span> Informes de ventas</button>
         <div style="border-top:1px solid #eadbd4;margin:18px 0 10px"></div>
@@ -350,6 +351,24 @@
         </form>
         <p id="productsAdminMessage" class="message" aria-live="polite"></p>
         <div id="adminProductsList"></div>
+      </section>
+
+      <section class="panel admin-section section-hidden" id="couponsAdminPanel">
+        <h2>Cupones y promociones 🎟️</h2>
+        <p class="message">Creá códigos de descuento para tus clientes. El descuento se calcula sobre los productos, no sobre el envío.</p>
+        <form id="newCouponForm">
+          <input id="couponAdminCode" maxlength="30" placeholder="Código (ej.: DULZURA10)" required pattern="[A-Za-z0-9_-]{3,30}">
+          <label for="couponAdminType">Tipo de descuento</label>
+          <select id="couponAdminType"><option value="percent">Porcentaje (%)</option><option value="fixed">Monto fijo ($)</option></select>
+          <input id="couponAdminValue" type="number" min="1" step="1" placeholder="Valor del descuento" required>
+          <input id="couponAdminMinimum" type="number" min="0" step="1" placeholder="Compra mínima en pesos (opcional)">
+          <label for="couponAdminExpiry">Fecha de vencimiento (opcional)</label>
+          <input id="couponAdminExpiry" type="date">
+          <input id="couponAdminUses" type="number" min="1" step="1" placeholder="Límite de usos (vacío = ilimitado)">
+          <button type="submit">Crear cupón</button>
+        </form>
+        <p id="couponsAdminMessage" class="message"></p>
+        <div id="adminCouponsList"></div>
       </section>
 
       <section class="panel admin-section" id="statsPanel">
@@ -546,7 +565,7 @@
       button.addEventListener("click", () => showAdminSection(button.dataset.section));
     });
     document.getElementById("sidebarRefresh").addEventListener("click", () => {
-      loadOrders(); loadStats(); loadAdminProducts(); setMenuOpen(false);
+      loadOrders(); loadStats(); loadAdminProducts(); loadCoupons(); setMenuOpen(false);
     });
     document.getElementById("logoutButton").addEventListener("click", async () => {
       const button = document.getElementById("logoutButton");
@@ -584,6 +603,7 @@
       loadOrders();
       loadStats();
       loadAdminProducts();
+      loadCoupons();
       updatePushStatus();
       if (!orderPollStarted) {
         orderPollStarted = true;
@@ -1054,6 +1074,73 @@
         event.target.reset();
         await loadAdminProducts();
         message.textContent = "¡Producto agregado correctamente!";
+      } catch (error) { message.textContent = error.message; }
+      finally { button.disabled = false; }
+    });
+
+    async function loadCoupons() {
+      const message = document.getElementById("couponsAdminMessage");
+      const list = document.getElementById("adminCouponsList");
+      if (!message || !list) return;
+      message.textContent = "Cargando promociones...";
+      try {
+        const response = await fetch("/api/admin/coupons", { credentials: "same-origin" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "No se pudieron cargar los cupones.");
+        list.replaceChildren();
+        (data.coupons || []).forEach(coupon => {
+          const card = document.createElement("article"); card.className = "order";
+          const title = document.createElement("h3"); title.textContent = coupon.code;
+          const description = document.createElement("p");
+          description.textContent = (coupon.type === "percent" ? coupon.value + "% de descuento" : money(coupon.value) + " de descuento") +
+            " · Usos: " + coupon.uses + (coupon.max_uses ? "/" + coupon.max_uses : "/ilimitados") +
+            (coupon.min_total ? " · Compra mínima: " + money(coupon.min_total) : "") +
+            (coupon.expires_at ? " · Vence: " + coupon.expires_at : "");
+          const state = document.createElement("p"); state.className = "status"; state.textContent = Number(coupon.active) ? "Activo" : "Pausado";
+          const toggle = document.createElement("button"); toggle.type = "button"; toggle.textContent = Number(coupon.active) ? "Pausar cupón" : "Activar cupón";
+          toggle.addEventListener("click", async () => {
+            toggle.disabled = true;
+            try {
+              const response = await fetch("/api/admin/coupons", { method:"PATCH", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({code:coupon.code,active:!Number(coupon.active)}) });
+              const data = await response.json(); if (!response.ok) throw new Error(data.error || "No se pudo actualizar.");
+              await loadCoupons();
+            } catch (error) { alert(error.message); toggle.disabled = false; }
+          });
+          const remove = document.createElement("button"); remove.type = "button"; remove.className = "reject"; remove.textContent = "Eliminar";
+          remove.addEventListener("click", async () => {
+            if (!confirm("¿Eliminar definitivamente el cupón " + coupon.code + "?")) return;
+            remove.disabled = true;
+            try {
+              const response = await fetch("/api/admin/coupons", { method:"DELETE", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({code:coupon.code}) });
+              const data = await response.json(); if (!response.ok) throw new Error(data.error || "No se pudo eliminar.");
+              await loadCoupons();
+            } catch (error) { alert(error.message); remove.disabled = false; }
+          });
+          card.append(title,description,state,toggle,remove); list.appendChild(card);
+        });
+        message.textContent = "Promociones creadas: " + (data.coupons || []).length;
+      } catch (error) { message.textContent = error.message; }
+    }
+
+    document.getElementById("newCouponForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = event.target.querySelector('button[type="submit"]');
+      const message = document.getElementById("couponsAdminMessage");
+      button.disabled = true; message.textContent = "Creando cupón...";
+      try {
+        const response = await fetch("/api/admin/coupons", {
+          method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({
+            code:document.getElementById("couponAdminCode").value,
+            type:document.getElementById("couponAdminType").value,
+            value:document.getElementById("couponAdminValue").value,
+            min_total:document.getElementById("couponAdminMinimum").value || 0,
+            expires_at:document.getElementById("couponAdminExpiry").value || null,
+            max_uses:document.getElementById("couponAdminUses").value || null
+          })
+        });
+        const data = await response.json(); if (!response.ok) throw new Error(data.error || "No se pudo crear el cupón.");
+        event.target.reset(); await loadCoupons(); message.textContent = "¡Cupón creado correctamente!";
       } catch (error) { message.textContent = error.message; }
       finally { button.disabled = false; }
     });
