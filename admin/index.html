@@ -721,10 +721,11 @@
         }
       });
 
+      const phoneQuery = query.replace(/\D/g, "");
       const matches = Array.from(customers.values())
         .filter(customer =>
           customer.name.toLocaleLowerCase("es-AR").includes(query) ||
-          customer.phone.includes(query.replace(/\D/g, ""))
+          (phoneQuery.length > 0 && customer.phone.includes(phoneQuery))
         )
         .sort((a, b) => String(b.latestOrder.created_at || "").localeCompare(String(a.latestOrder.created_at || "")));
 
