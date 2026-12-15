@@ -21,6 +21,7 @@ h2{font-family:Georgia,serif;text-align:center}.products{display:grid;grid-templ
 label{display:block;font-weight:bold;margin:12px 0 5px}input,select,textarea{width:100%;padding:11px;border:1px solid #e7cbd5;border-radius:10px;background:#fff;font:inherit;color:var(--dark)}
 textarea{min-height:75px} .muted{color:#8e727e;font-size:13px}.empty{text-align:center;color:#8e727e}
 footer{text-align:center;padding:28px;color:#8e727e}
+.confirmation{margin-top:22px;padding:20px;background:white;border:2px solid #e98cae;border-radius:18px;text-align:center}.confirmation code{display:block;overflow-wrap:anywhere;font-size:17px;font-weight:bold;background:#fff4f7;padding:12px;border-radius:10px;margin:12px 0}.confirmation img{width:190px;height:190px;object-fit:contain;margin:12px auto;display:block}.confirmation a{color:#b84f79;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -43,6 +44,16 @@ footer{text-align:center;padding:28px;color:#8e727e}
 <p class="muted">Tu pedido se enviará directamente a nuestra tienda.</p>
 <button type="submit">Confirmar pedido</button>
 </form>
+<div id="orderConfirmation" class="confirmation" hidden aria-live="polite">
+<h2>¡Recibimos tu pedido!</h2>
+<p>Guardá este código para consultar cómo avanza tu pedido.</p>
+<code id="trackingCode"></code>
+<button type="button" id="copyTrackingCode">Copiar código</button>
+<p><strong>También podés escanear este QR:</strong></p>
+<img id="trackingQr" alt="Código QR para consultar el pedido">
+<p><a id="trackingLink" href="/seguimiento.html">Consultar mi pedido</a></p>
+<p class="muted">Tu pedido queda pendiente de revisión. Te avisaremos cuando sea aceptado.</p>
+</div>
 </section>
 </main>
 <footer>Hecho con cariño · La casita de la dulzura</footer>
@@ -66,6 +77,16 @@ products.forEach((p,i)=>{const card=document.createElement("article");card.class
 function renderCart(){const el=document.getElementById("cart");el.innerHTML="";let total=0,count=0;Object.keys(cart).forEach(k=>{const p=products[k],q=cart[k];if(q<=0){delete cart[k];return}total+=p.price*q;count+=q;const row=document.createElement("div");row.className="cartrow";row.innerHTML='<span>'+p.name+'<br><small>'+money(p.price)+' c/u</small></span><span class="qty"><button type="button" aria-label="Quitar uno">−</button> '+q+' <button type="button" aria-label="Agregar uno">+</button></span>';const bs=row.querySelectorAll("button");bs[0].onclick=()=>{cart[k]--;renderCart()};bs[1].onclick=()=>{cart[k]++;renderCart()};el.appendChild(row)});if(!count)el.innerHTML='<p class="empty">Todavía no agregaste productos.</p>';document.getElementById("total").textContent="Total: "+money(total);const depositNotice=document.getElementById("depositNotice");if(count>=3){depositNotice.hidden=false;depositNotice.innerHTML='<strong>Seña del 40% requerida</strong><br>Los pedidos de 3 productos o más requieren una seña del 40%: '+money(Math.round(total*0.40))+'<br>Saldo restante: '+money(total-Math.round(total*0.40))+''}else{depositNotice.hidden=true;depositNotice.textContent=""}}
 document.getElementById("method").onchange=e=>{const isDelivery=e.target.value==="Delivery";document.getElementById("addressWrap").hidden=!isDelivery;document.getElementById("address").required=isDelivery;const time=document.getElementById("time");time.min=isDelivery?"10:00":"";time.max=isDelivery?"20:00":"";document.getElementById("timeLabel").textContent=isDelivery?"Horario preferido para delivery (10:00 a 20:00)":"Horario preferido para retiro";};
   
+document.getElementById("copyTrackingCode").onclick = async () => {
+  const code = document.getElementById("trackingCode").textContent;
+  try {
+    await navigator.clipboard.writeText(code);
+    document.getElementById("copyTrackingCode").textContent = "¡Código copiado!";
+  } catch {
+    document.getElementById("copyTrackingCode").textContent = "Mantené presionado el código para copiarlo";
+  }
+};
+
 document.getElementById("orderForm").onsubmit = async e => {
   e.preventDefault();
 
@@ -121,12 +142,23 @@ document.getElementById("orderForm").onsubmit = async e => {
       throw new Error(result.error || "No se pudo enviar el pedido.");
     }
 
-    alert("¡Pedido recibido correctamente! Gracias por comprar en La casita de la dulzura.");
+    if (!result.tracking_code) {
+      throw new Error("El pedido se guardó, pero no recibimos el código de seguimiento. Contactanos antes de volver a enviar el pedido.");
+    }
+
+    const trackingUrl = new URL("/seguimiento.html?code=" + encodeURIComponent(result.tracking_code), location.origin).href;
+    document.getElementById("trackingCode").textContent = result.tracking_code;
+    document.getElementById("trackingLink").href = trackingUrl;
+    document.getElementById("trackingQr").src =
+      "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=" + encodeURIComponent(trackingUrl);
+    document.getElementById("orderConfirmation").hidden = false;
+    document.getElementById("orderConfirmation").scrollIntoView({ behavior: "smooth", block: "center" });
 
     Object.keys(cart).forEach(k => delete cart[k]);
     renderCart();
     e.target.reset();
     document.getElementById("method").onchange({target: document.getElementById("method")});
+    document.getElementById("orderConfirmation").hidden = false;
 
   } catch (error) {
     alert(error.message || "Hubo un problema al enviar el pedido.");
