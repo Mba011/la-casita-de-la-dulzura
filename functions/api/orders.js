@@ -71,6 +71,9 @@ export async function onRequestPost({ request, env }) {
       return sum + price * quantity;
     }, 0);
     const isDelivery = order.fulfillment === "Delivery";
+    if (isDelivery && !String(order.address || "").trim()) {
+      return Response.json({ error: "Indicá una dirección o compartí tu ubicación de Google Maps." }, { status: 400 });
+    }
     const weekday = parsedDate.getUTCDay();
     const deliveryFee = isDelivery && (weekday === 5 || weekday === 6) ? 1500 : 0;
     const orderTotal = itemsSubtotal + deliveryFee;
