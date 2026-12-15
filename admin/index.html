@@ -2027,6 +2027,7 @@
         }
         knownOrderIds = incomingOrders.map(order => String(order.id));
         allOrders = incomingOrders;
+        if (!document.getElementById("financePanel").classList.contains("section-hidden")) loadFinance();
         updatePendingOrdersAlert();
         renderCustomers();
         renderSalesReports();
