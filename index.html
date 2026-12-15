@@ -33,7 +33,7 @@ footer{text-align:center;padding:28px;color:#8e727e}
 <section class="products" id="products"></section>
 <section class="panel">
 <h2>Tu carrito</h2><div id="cart"><p class="empty">Todavía no agregaste productos.</p></div>
-<div class="total" id="total">Total: $0</div><div class="muted" id="depositNotice" hidden style="background:#fff0f4;border:1px solid #f2c5d4;border-radius:12px;padding:13px;margin:12px 0;color:#633b4b"></div>
+<div class="muted" id="deliveryFeeLine" style="text-align:right;margin-top:8px"></div><div class="total" id="total">Total: $0</div><div class="muted" id="depositNotice" hidden style="background:#fff0f4;border:1px solid #f2c5d4;border-radius:12px;padding:13px;margin:12px 0;color:#633b4b"></div>
 <div id="paymentChoiceWrap" hidden style="margin:12px 0"><label for="paymentChoice">¿Cuánto querés pagar?</label><select id="paymentChoice"><option value="full">El total completo</option><option value="deposit">Solo el 40% de seña</option></select><p class="muted">La opción de seña está disponible para pedidos de 3 productos o más.</p></div>
 <h2>Datos del pedido</h2>
 <form id="orderForm">
@@ -131,9 +131,10 @@ const cart={};
 const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(n);
 const productArea=document.getElementById("products");
 products.forEach((p,i)=>{const card=document.createElement("article");card.className="card";card.innerHTML=(p.image?'<img src="'+p.image+'" alt="'+p.name+'" loading="lazy">':'')+'<h3>'+p.name+'</h3><div class="price">'+(p.price===null?"Precio a consultar":money(p.price))+'</div><button '+(p.price===null?'disabled':'')+'>'+(p.price===null?'Próximamente':'Agregar al carrito')+'</button>';if(p.price!==null)card.querySelector("button").onclick=()=>{cart[i]=(cart[i]||0)+1;renderCart()};productArea.appendChild(card)});
-function renderCart(){const el=document.getElementById("cart");el.innerHTML="";let total=0,count=0;Object.keys(cart).forEach(k=>{const p=products[k],q=cart[k];if(q<=0){delete cart[k];return}total+=p.price*q;count+=q;const row=document.createElement("div");row.className="cartrow";row.innerHTML='<span>'+p.name+'<br><small>'+money(p.price)+' c/u</small></span><span class="qty"><button type="button" aria-label="Quitar uno">−</button> '+q+' <button type="button" aria-label="Agregar uno">+</button></span>';const bs=row.querySelectorAll("button");bs[0].onclick=()=>{cart[k]--;renderCart()};bs[1].onclick=()=>{cart[k]++;renderCart()};el.appendChild(row)});if(!count)el.innerHTML='<p class="empty">Todavía no agregaste productos.</p>';document.getElementById("total").textContent="Total: "+money(total);const depositNotice=document.getElementById("depositNotice");const choiceWrap=document.getElementById("paymentChoiceWrap");if(count>=3){depositNotice.hidden=false;depositNotice.innerHTML='<strong>Podés elegir cómo pagar</strong><br>Pago completo: '+money(total)+'<br>Seña del 40%: '+money(Math.round(total*0.40))+'<br>Saldo restante: '+money(total-Math.round(total*0.40));choiceWrap.hidden=false}else{depositNotice.hidden=true;depositNotice.textContent="";choiceWrap.hidden=true;document.getElementById("paymentChoice").value="full"}}
+function renderCart(){const el=document.getElementById("cart");el.innerHTML="";let subtotal=0,count=0;Object.keys(cart).forEach(k=>{const p=products[k],q=cart[k];if(q<=0){delete cart[k];return}subtotal+=p.price*q;count+=q;const row=document.createElement("div");row.className="cartrow";row.innerHTML='<span>'+p.name+'<br><small>'+money(p.price)+' c/u</small></span><span class="qty"><button type="button" aria-label="Quitar uno">−</button> '+q+' <button type="button" aria-label="Agregar uno">+</button></span>';const bs=row.querySelectorAll("button");bs[0].onclick=()=>{cart[k]--;renderCart()};bs[1].onclick=()=>{cart[k]++;renderCart()};el.appendChild(row)});if(!count)el.innerHTML='<p class="empty">Todavía no agregaste productos.</p>';const deliveryFee=getDeliveryFee();const total=subtotal+deliveryFee;document.getElementById("deliveryFeeLine").textContent=deliveryFee?"Cargo de delivery (viernes/sábado): "+money(deliveryFee):"";document.getElementById("total").textContent="Total: "+money(total);const depositNotice=document.getElementById("depositNotice");const choiceWrap=document.getElementById("paymentChoiceWrap");if(count>=3){depositNotice.hidden=false;depositNotice.innerHTML='<strong>Podés elegir cómo pagar</strong><br>Pago completo: '+money(total)+'<br>Seña del 40%: '+money(Math.round(total*0.40))+'<br>Saldo restante: '+money(total-Math.round(total*0.40));choiceWrap.hidden=false}else{depositNotice.hidden=true;depositNotice.textContent="";choiceWrap.hidden=true;document.getElementById("paymentChoice").value="full"}}
 const dateInput=document.getElementById("date");
 const timeInput=document.getElementById("time");
+function getDeliveryFee(){if(document.getElementById("method").value!=="Delivery"||!dateInput.value)return 0;const weekday=new Date(dateInput.value+"T12:00:00").getDay();return weekday===5||weekday===6?3000:0;}
 const calendarDays=document.getElementById("calendarDays");
 const todayString=localDateString();
 let calendarMonth=new Date(todayString+"T12:00:00");
@@ -153,7 +154,7 @@ function renderCalendar(){
     const btn=document.createElement("button");btn.type="button";btn.textContent=day;btn.className="calendar-day";
     if(disabled)btn.disabled=true;
     if(value===dateInput.value)btn.classList.add("selected");
-    btn.onclick=()=>{dateInput.value=value;timeInput.value="";document.getElementById("selectedDateText").textContent="Fecha elegida: "+date.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});renderCalendar();renderTimeSlots();};
+    btn.onclick=()=>{dateInput.value=value;timeInput.value="";document.getElementById("selectedDateText").textContent="Fecha elegida: "+date.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});renderCalendar();renderTimeSlots();renderCart();};
     calendarDays.appendChild(btn);
   }
 }
@@ -177,7 +178,7 @@ function renderTimeSlots(){
 }
 document.getElementById("prevMonth").onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);renderCalendar();};
 document.getElementById("nextMonth").onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);renderCalendar();};
-document.getElementById("method").onchange=e=>{const isDelivery=e.target.value==="Delivery";document.getElementById("addressWrap").hidden=!isDelivery;document.getElementById("address").required=isDelivery;};
+document.getElementById("method").onchange=e=>{const isDelivery=e.target.value==="Delivery";document.getElementById("addressWrap").hidden=!isDelivery;document.getElementById("address").required=isDelivery;renderCart();};
 renderCalendar();
 renderTimeSlots();
   
