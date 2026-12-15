@@ -97,8 +97,10 @@ export async function onRequestDelete({ request, env }) {
       return Response.json({ error: "No encontramos ese pedido" }, { status: 404 });
     }
 
+    await ensureOrderHistoryTable(env.DB);
     await env.DB.batch([
       env.DB.prepare("DELETE FROM reviews WHERE order_id = ?").bind(orderId),
+      env.DB.prepare("DELETE FROM order_status_history WHERE order_id = ?").bind(orderId),
       env.DB.prepare("DELETE FROM orders WHERE id = ?").bind(orderId)
     ]);
 
