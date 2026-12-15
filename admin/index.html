@@ -740,7 +740,7 @@
         card.appendChild(whatsapp);
       }
 
-      const fulfillment = order.fulfillment === "delivery"
+      const fulfillment = String(order.fulfillment || "").toLowerCase() === "delivery"
         ? "Delivery"
         : "Retiro";
 
