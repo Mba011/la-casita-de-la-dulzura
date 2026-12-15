@@ -33,6 +33,15 @@ a{color:#b84f79}
 <input id="code" autocomplete="off" required placeholder="Pegá acá tu código">
 <button id="submit" type="submit">Consultar pedido</button>
 </form>
+<hr style="border:0;border-top:1px solid #f0dce3;margin:24px 0">
+<p><strong>¿Perdiste tu código?</strong><br>También podés buscar tu pedido con el número de pedido y el teléfono que ingresaste al comprar.</p>
+<form id="orderLookupForm">
+<label for="orderId">Número de pedido</label>
+<input id="orderId" type="number" min="1" step="1" required placeholder="Ej.: 1042">
+<label for="lookupPhone">Teléfono usado en la compra</label>
+<input id="lookupPhone" type="tel" required autocomplete="tel" placeholder="+54 9 264 ...">
+<button id="lookupButton" type="submit">Buscar mi pedido</button>
+</form>
 <div id="result" role="status" aria-live="polite"></div>
 <p class="muted"><a href="/">Volver a la tienda</a></p>
 </main>
@@ -174,6 +183,35 @@ async function checkOrder(code) {
     button.textContent = "Consultar pedido";
   }
 }
+document.getElementById("orderLookupForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const lookupButton = document.getElementById("lookupButton");
+  const orderId = document.getElementById("orderId").value.trim();
+  const phone = document.getElementById("lookupPhone").value.trim();
+  lookupButton.disabled = true;
+  lookupButton.textContent = "Buscando...";
+  resultBox.style.display = "block";
+  resultBox.textContent = "Verificando los datos...";
+  try {
+    const response = await fetch("/api/lookup-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order_id: orderId, phone })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.tracking_code) {
+      throw new Error(data.error || "No encontramos un pedido con esos datos.");
+    }
+    codeInput.value = data.tracking_code;
+    await checkOrder(data.tracking_code);
+  } catch (error) {
+    resultBox.textContent = error.message || "No se pudo buscar el pedido.";
+  } finally {
+    lookupButton.disabled = false;
+    lookupButton.textContent = "Buscar mi pedido";
+  }
+});
+
 form.addEventListener("submit", event => {
   event.preventDefault();
   const code = codeInput.value.trim();
