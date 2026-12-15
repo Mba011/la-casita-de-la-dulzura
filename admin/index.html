@@ -410,6 +410,67 @@ function urlBase64ToUint8Array(base64String) {
   return Uint8Array.from(rawData, char => char.charCodeAt(0));
 }
 
+async function savePushSubscription(subscription) {
+  const response = await fetch("/api/push-subscribe", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(subscription)
+  });
+
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.error || "No se pudo guardar este celular.");
+  }
+}
+
+async function updatePushStatus() {
+  const button = document.getElementById("enableNotifications");
+  const message = document.getElementById("pushMessage");
+  if (!button || !message) return;
+
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    button.disabled = true;
+    message.textContent = "Este navegador no admite notificaciones push.";
+    return;
+  }
+
+  if (Notification.permission === "denied") {
+    button.disabled = true;
+    message.textContent = "Las notificaciones están bloqueadas en Chrome. Habilitalas desde los ajustes del sitio.";
+    return;
+  }
+
+  if (Notification.permission !== "granted") {
+    button.disabled = false;
+    button.textContent = "🔔 Activar notificaciones";
+    message.textContent = "Las notificaciones todavía no están activadas en este celular.";
+    return;
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    const subscription = registration
+      ? await registration.pushManager.getSubscription()
+      : null;
+
+    if (!subscription) {
+      button.disabled = false;
+      button.textContent = "🔔 Activar notificaciones";
+      message.textContent = "Activá las notificaciones en este celular.";
+      return;
+    }
+
+    await savePushSubscription(subscription);
+    button.disabled = true;
+    button.textContent = "✓ Notificaciones activadas";
+    message.textContent = "Este celular ya está activado y recibirá avisos de nuevos pedidos.";
+  } catch (error) {
+    button.disabled = false;
+    message.textContent = error.message || "No se pudo comprobar el estado de las notificaciones.";
+  }
+}
+
 document.getElementById("enableNotifications")
   .addEventListener("click", async () => {
     const button = document.getElementById("enableNotifications");
@@ -423,71 +484,8 @@ document.getElementById("enableNotifications")
         throw new Error("Este navegador no admite notificaciones push.");
       }
 
-      const permission = await Notification.requestPermission();
-
-      if (permission !== "granted") {
-        throw new Error("Tenés que permitir las notificaciones.");
-      }
-
-      const keyResponse = await fetch("/api/push-key");
-      const keyData = await keyResponse.json();
-
-      if (!keyResponse.ok || !keyData.publicKey) {
-        throw new Error("No se pudo obtener la clave pública.");
-      }
-
-      const registration = await navigator.serviceWorker.register("/sw.js");
-      await navigator.serviceWorker.ready;
-
-      let subscription = await registration.pushManager.getSubscription();
-
-      if (subscription) {
-        await subscription.unsubscribe();
-      }
-
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
-      });
-
-      const saveResponse = await fetch("/api/push-subscribe", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(subscription)
-      });
-
-      const saveData = await saveResponse.json();
-
-      if (!saveResponse.ok) {
-        throw new Error(saveData.error || "No se pudo guardar el celular.");
-      }
-
-      message.textContent = "¡Notificaciones activadas correctamente!";
-
-    } catch (error) {
-      message.textContent = error.message || "Ocurrió un error.";
-    } finally {
-      button.disabled = false;
-    }
-  });document.getElementById("enableNotifications")
-  .addEventListener("click", async () => {
-    const button = document.getElementById("enableNotifications");
-    const message = document.getElementById("pushMessage");
-
-    button.disabled = true;
-    message.textContent = "Comprobando notificaciones...";
-
-    try {
-      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-        throw new Error("Este navegador no admite notificaciones push.");
-      }
-
       if (Notification.permission !== "granted") {
         const permission = await Notification.requestPermission();
-
         if (permission !== "granted") {
           throw new Error("Tenés que permitir las notificaciones.");
         }
@@ -495,7 +493,6 @@ document.getElementById("enableNotifications")
 
       const keyResponse = await fetch("/api/push-key");
       const keyData = await keyResponse.json();
-
       if (!keyResponse.ok || !keyData.publicKey) {
         throw new Error("No se pudo obtener la clave pública.");
       }
@@ -504,7 +501,6 @@ document.getElementById("enableNotifications")
       await navigator.serviceWorker.ready;
 
       let subscription = await registration.pushManager.getSubscription();
-
       if (!subscription) {
         subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
@@ -512,26 +508,12 @@ document.getElementById("enableNotifications")
         });
       }
 
-      const saveResponse = await fetch("/api/push-subscribe", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(subscription)
-      });
-
-      const saveData = await saveResponse.json();
-
-      if (!saveResponse.ok) {
-        throw new Error(saveData.error || "No se pudo guardar el celular.");
-      }
-
-      message.textContent = "¡Notificaciones activadas en este celular!";
-
+      await savePushSubscription(subscription);
+      button.textContent = "✓ Notificaciones activadas";
+      message.textContent = "Este celular ya está activado y recibirá avisos de nuevos pedidos.";
+      button.disabled = true;
     } catch (error) {
       message.textContent = error.message || "Ocurrió un error.";
-    } finally {
       button.disabled = false;
     }
   });
