@@ -26,7 +26,7 @@ export async function onRequestGet({ request, env }) {
     const baseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
     const fileUrl = `${baseUrl}/storage/v1/object/authenticated/comprobantes/${objectPath.split("/").map(encodeURIComponent).join("/")}`;
     const fileResponse = await fetch(fileUrl, {
-      headers: { apikey: env.SUPABASE_SECRET_KEY }
+      headers: { apikey: env.SUPABASE_SECRET_KEY, Authorization: "Bearer " + env.SUPABASE_SECRET_KEY }
     });
 
     if (!fileResponse.ok) {
