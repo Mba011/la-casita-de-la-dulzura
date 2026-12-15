@@ -55,6 +55,8 @@ footer{text-align:center;padding:28px;color:#8e727e}
     <label for="mapsLink">Pegá acá el enlace de Google Maps</label>
     <input id="mapsLink" type="url" placeholder="https://maps.app.goo.gl/..." inputmode="url">
   </div>
+  <label for="deliveryReference">Referencias para encontrar tu domicilio (opcional)</label>
+  <textarea id="deliveryReference" placeholder="Ej.: portón negro, casa al lado de la plaza..."></textarea>
 </div>
 <div class="schedule-picker">
   <label>¿Qué día te queda cómodo?</label>
@@ -277,6 +279,7 @@ document.getElementById("orderForm").onsubmit = async e => {
         customer_name: document.getElementById("name").value,
         fulfillment: document.getElementById("method").value,
         address: addressValue,
+        delivery_reference: isDelivery ? document.getElementById("deliveryReference").value.trim() : "",
         delivery_date: document.getElementById("date").value,
         delivery_time: document.getElementById("time").value,
         notes: document.getElementById("notes").value,
