@@ -484,7 +484,7 @@
 
       <section class="panel admin-section" id="statsPanel">
         <h2>Resumen y estadísticas 📊</h2>
-        <div id="pendingOrdersAlert" class="message" style="display:none;padding:12px;border-radius:10px;background:#fff3df;border:1px solid #f0d5a7;color:#79521d;font-weight:bold"></div>
+        <div id="smartAlerts" class="message" aria-live="polite" style="display:grid;gap:9px;margin:12px 0"></div>
         <div id="statsMessage" class="message">Cargando estadísticas...</div>
         <div id="statsGrid" class="stats-grid"></div>
         <h3 style="margin-top:22px">Productos más vendidos 🏆</h3>
@@ -1701,13 +1701,67 @@
 
 
     function updatePendingOrdersAlert() {
-      const pending = allOrders.filter(order => (order.status || "pending") === "pending").length;
-      const alertBox = document.getElementById("pendingOrdersAlert");
+      const alertBox = document.getElementById("smartAlerts");
       if (!alertBox) return;
-      alertBox.style.display = pending ? "block" : "none";
-      alertBox.textContent = pending
-        ? "🔔 Tenés " + pending + (pending === 1 ? " pedido pendiente de revisar." : " pedidos pendientes de revisar.") + " Entrá a Pedidos para gestionarlos."
-        : "";
+      alertBox.replaceChildren();
+
+      const today = new Date();
+      const sameLocalDay = value => {
+        if (!value) return false;
+        const date = new Date(value);
+        return !Number.isNaN(date.getTime()) &&
+          date.getFullYear() === today.getFullYear() &&
+          date.getMonth() === today.getMonth() &&
+          date.getDate() === today.getDate();
+      };
+      const activeOrders = allOrders.filter(order => !["rejected", "delivered"].includes(order.status || "pending"));
+      const stalePending = allOrders.filter(order => {
+        if ((order.status || "pending") !== "pending" || !order.created_at) return false;
+        const created = new Date(order.created_at).getTime();
+        return Number.isFinite(created) && Date.now() - created >= 30 * 60 * 1000;
+      });
+      const unpaid = activeOrders.filter(order => order.payment_status !== "paid");
+      const ready = allOrders.filter(order => ["out_for_delivery", "ready_for_pickup"].includes(order.status));
+      const todayOrders = allOrders.filter(order => sameLocalDay(order.created_at));
+      const deliveredToday = todayOrders.filter(order => order.status === "delivered");
+      const salesToday = deliveredToday.reduce((sum, order) => sum + Number(order.total || 0), 0);
+
+      const addAlert = (title, detail, tone, showOrders = true) => {
+        const card = document.createElement("div");
+        card.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 13px;border-radius:10px;border:1px solid " + (tone === "warning" ? "#f0d5a7" : tone === "success" ? "#b9ddc3" : "#d8c9c2") + ";background:" + (tone === "warning" ? "#fff8eb" : tone === "success" ? "#effaf1" : "#faf6f3") + ";color:#59463e";
+        const copy = document.createElement("div");
+        const heading = document.createElement("strong");
+        heading.textContent = title;
+        const description = document.createElement("div");
+        description.textContent = detail;
+        description.style.cssText = "font-size:12px;margin-top:3px;font-weight:normal";
+        copy.append(heading, description);
+        card.appendChild(copy);
+        if (showOrders) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "Ver pedidos";
+          button.style.cssText = "width:auto;margin:0;padding:7px 11px;font-size:12px";
+          button.addEventListener("click", () => showAdminSection("ordersPanel"));
+          card.appendChild(button);
+        }
+        alertBox.appendChild(card);
+      };
+
+      if (stalePending.length) {
+        addAlert("⏰ " + stalePending.length + (stalePending.length === 1 ? " pedido lleva" : " pedidos llevan") + " más de 30 minutos pendiente" + (stalePending.length === 1 ? "" : "s"), "Conviene revisarlos para confirmar o rechazar el pedido.", "warning");
+      }
+      if (unpaid.length) {
+        const reviewing = unpaid.filter(order => order.payment_status === "reviewing").length;
+        addAlert("💳 " + unpaid.length + (unpaid.length === 1 ? " pedido sin pago confirmado" : " pedidos sin pago confirmado"), reviewing ? reviewing + " comprobante(s) esperan revisión; los demás siguen pendientes de pago." : "Revisá el estado del pago antes de dar por confirmado el pedido.", "warning");
+      }
+      if (ready.length) {
+        addAlert("📦 " + ready.length + (ready.length === 1 ? " pedido listo para completar" : " pedidos listos para completar"), "Incluye pedidos en camino y pedidos listos para retirar.", "success");
+      }
+      addAlert("📅 Resumen de hoy: " + todayOrders.length + (todayOrders.length === 1 ? " pedido" : " pedidos"), "Entregados: " + deliveredToday.length + " · Ventas de pedidos entregados: " + money(salesToday), "info", false);
+      if (!stalePending.length && !unpaid.length && !ready.length) {
+        addAlert("✅ No hay alertas operativas", "Por ahora no hay pedidos demorados, pagos pendientes de confirmar ni entregas por completar.", "success", false);
+      }
     }
 
     function exportOrdersCSV() {
