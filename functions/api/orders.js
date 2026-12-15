@@ -1,6 +1,19 @@
 
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 
+async function ensureCouponFields(DB) {
+  await DB.prepare(`CREATE TABLE IF NOT EXISTS coupons (
+    code TEXT PRIMARY KEY, type TEXT NOT NULL, value INTEGER NOT NULL,
+    min_total INTEGER NOT NULL DEFAULT 0, expires_at TEXT, max_uses INTEGER,
+    uses INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+  const columns = await DB.prepare("PRAGMA table_info(orders)").all();
+  const names = new Set((columns.results || []).map(column => column.name));
+  if (!names.has("coupon_code")) await DB.prepare("ALTER TABLE orders ADD COLUMN coupon_code TEXT").run();
+  if (!names.has("discount")) await DB.prepare("ALTER TABLE orders ADD COLUMN discount INTEGER NOT NULL DEFAULT 0").run();
+}
+
 function createTrackingCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return btoa(String.fromCharCode(...bytes))
@@ -99,9 +112,21 @@ export async function onRequestPost({ request, env }) {
     if (isDelivery && !String(order.address || "").trim()) {
       return Response.json({ error: "Indicá una dirección o compartí tu ubicación de Google Maps." }, { status: 400 });
     }
+    await ensureCouponFields(env.DB);
     const weekday = parsedDate.getUTCDay();
     const deliveryFee = isDelivery && (weekday === 5 || weekday === 6) ? 1500 : 0;
-    const orderTotal = itemsSubtotal + deliveryFee;
+    let couponCode = String(order.coupon_code || "").trim().toUpperCase();
+    let discount = 0;
+    if (couponCode) {
+      if (!/^[A-Z0-9_-]{3,30}$/.test(couponCode)) return Response.json({ error: "El código de descuento no es válido." }, { status: 400 });
+      const coupon = await env.DB.prepare("SELECT code,type,value,min_total,expires_at,max_uses,uses,active FROM coupons WHERE code=?").bind(couponCode).first();
+      if (!coupon || Number(coupon.active) !== 1) return Response.json({ error: "El cupón ya no está disponible." }, { status: 400 });
+      if (coupon.expires_at && String(coupon.expires_at) < new Date().toISOString().slice(0,10)) return Response.json({ error: "El cupón venció." }, { status: 400 });
+      if (coupon.max_uses !== null && Number(coupon.uses) >= Number(coupon.max_uses)) return Response.json({ error: "El cupón alcanzó su límite de usos." }, { status: 400 });
+      if (itemsSubtotal < Number(coupon.min_total || 0)) return Response.json({ error: "El pedido no alcanza el mínimo para usar ese cupón." }, { status: 400 });
+      discount = coupon.type === "percent" ? Math.round(itemsSubtotal * Number(coupon.value) / 100) : Math.min(itemsSubtotal, Number(coupon.value));
+    }
+    const orderTotal = itemsSubtotal - discount + deliveryFee;
     const paymentOption = order.payment_option === "deposit" && itemCount >= 3
       ? "deposit"
       : "full";
@@ -124,8 +149,10 @@ export async function onRequestPost({ request, env }) {
         items_json,
         total,
         deposit,
-        payment_method
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        payment_method,
+        coupon_code,
+        discount
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
       trackingCode,
       order.customer_name,
@@ -138,8 +165,14 @@ export async function onRequestPost({ request, env }) {
       JSON.stringify(order.items),
       orderTotal,
       deposit,
-      "transfer_" + paymentOption
+      "transfer_" + paymentOption,
+      couponCode || null,
+      discount
     ).run();
+
+    if (couponCode) {
+      await env.DB.prepare("UPDATE coupons SET uses=uses+1 WHERE code=? AND active=1 AND (max_uses IS NULL OR uses<max_uses)").bind(couponCode).run();
+    }
 
     try {
       const subscriptions = await env.DB.prepare(`
