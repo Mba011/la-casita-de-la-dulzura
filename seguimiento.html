@@ -63,7 +63,11 @@ const money = value => new Intl.NumberFormat("es-AR",{style:"currency",currency:
 const statusNames = {
   pending: "Pendiente de revisión",
   accepted: "Pedido aceptado",
-  rejected: "Pedido rechazado"
+  preparing: "Pedido en preparación",
+  out_for_delivery: "Tu pedido está en camino",
+  ready_for_pickup: "Tu pedido está listo para retirar",
+  rejected: "Pedido rechazado",
+  delivered: "Pedido entregado"
 };
 const paymentNames = {
   unpaid: "Pendiente de pago",
@@ -85,7 +89,10 @@ async function checkOrder(code) {
     const progressHtml = order.status === "rejected"
       ? "<div class='rejected-notice'><strong>Este pedido fue rechazado.</strong><br>Contactanos si necesitás ayuda.</div>"
       : (() => {
-          const steps = [{label:"Recibido",status:"pending"},{label:"Aceptado",status:"accepted"},{label:"Entregado",status:"delivered"}];
+          const delivery = String(order.fulfillment || "").toLowerCase() === "delivery";
+          const steps = delivery
+            ? [{label:"Recibido",status:"pending"},{label:"Aceptado",status:"accepted"},{label:"En preparación",status:"preparing"},{label:"En camino",status:"out_for_delivery"},{label:"Entregado",status:"delivered"}]
+            : [{label:"Recibido",status:"pending"},{label:"Aceptado",status:"accepted"},{label:"En preparación",status:"preparing"},{label:"Listo para retirar",status:"ready_for_pickup"},{label:"Entregado",status:"delivered"}];
           const current = steps.findIndex(step => step.status === order.status);
           return "<div class='progress-wrap'><strong>Progreso de tu pedido</strong><div class='progress-track'>" +
             steps.map((step,index) => "<div class='progress-step " + (index <= current ? "done " : "") + (index === current ? "current" : "") + "'><div class='progress-dot'></div>" + step.label + "</div>").join("") +
