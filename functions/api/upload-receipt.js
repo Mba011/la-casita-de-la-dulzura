@@ -42,7 +42,7 @@ export async function onRequestPost({ request, env }) {
     `).bind(code).first();
 
     if (!order) return Response.json({ error: "No encontramos ese pedido." }, { status: 404 });
-    if (order.status !== "accepted") {
+    if (!["accepted", "preparing", "out_for_delivery", "ready_for_pickup"].includes(order.status)) {
       return Response.json({ error: "Primero el pedido debe estar aceptado." }, { status: 400 });
     }
     if (order.payment_status !== "unpaid" || order.receipt_url) {
