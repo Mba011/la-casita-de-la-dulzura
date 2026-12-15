@@ -13,7 +13,7 @@ header .logo{display:block;width:118px;height:118px;object-fit:contain;margin:0 
 header h1{margin:0;font-family:Georgia,serif;font-size:clamp(30px,7vw,46px)}header p{margin:10px 0 0}
 main{max-width:1000px;margin:24px auto;padding:0 15px}.intro{text-align:center;margin:25px 0}
 h2{font-family:Georgia,serif;text-align:center}.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
-.card,.panel{background:white;border:1px solid #f4d5df;border-radius:18px;padding:17px;box-shadow:0 5px 16px #633b4b0d}
+.card,.panel{background:white;border:1px solid #f4d5df;border-radius:18px;padding:17px;box-shadow:0 5px 16px #633b4b0d}\n.reviews-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.review-card{background:#fff8fb;border:1px solid #f4d5df;border-radius:13px;padding:14px}.review-stars{color:#d48a27;letter-spacing:2px;font-size:18px}.review-card p{line-height:1.5;overflow-wrap:anywhere}.review-date{font-size:12px;color:#8e727e}
 .card h3{margin:0 0 8px}.price{font-weight:bold;color:#b84f79}.card button,button{border:0;border-radius:22px;background:var(--pink);color:white;padding:11px 17px;font-weight:bold;cursor:pointer}
 .card button{margin-top:12px}.card button:disabled{background:#c9b8be;cursor:not-allowed}
 .panel{margin-top:22px}.cartrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f5e5ea}
@@ -56,6 +56,11 @@ footer{text-align:center;padding:28px;color:#8e727e}
 <p class="muted">Tu pedido queda pendiente de revisión. Te avisaremos cuando sea aceptado.</p>
 </div>
 </section>
+<section class="panel" id="reviewsSection">
+<h2>Lo que dicen nuestros clientes</h2>
+<p id="reviewsSummary" class="muted" style="text-align:center">Cargando opiniones...</p>
+<div id="reviewsList" class="reviews-grid"><p class="empty">Cargando...</p></div>
+</section>
 </main>
 <footer>Hecho con cariño · La casita de la dulzura</footer>
 <script>
@@ -71,6 +76,44 @@ const products=[
 {name:"Chocotorta",price:4000,image:"Chocotorta.jpg"},
 {name:"Chocooreo",price:4000,image:"Chocooreo.jpg"},
 ];
+async function loadReviews() {
+  const list = document.getElementById("reviewsList");
+  const summary = document.getElementById("reviewsSummary");
+  try {
+    const response = await fetch("/api/reviews");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "No se pudieron cargar las opiniones.");
+    list.replaceChildren();
+    if (!data.reviews || data.reviews.length === 0) {
+      summary.textContent = "Todavía no hay opiniones. ¡Sé el primero en compartir tu experiencia!";
+      list.innerHTML = '<p class="empty">Cuando nuestros clientes compartan sus opiniones, aparecerán acá. ♡</p>';
+      return;
+    }
+    summary.textContent = "Promedio: " + Number(data.average).toFixed(1) + " de 5 estrellas · " + data.count + (data.count === 1 ? " opinión" : " opiniones");
+    data.reviews.forEach(review => {
+      const card = document.createElement("article");
+      card.className = "review-card";
+      const stars = document.createElement("div");
+      stars.className = "review-stars";
+      stars.textContent = "★".repeat(Number(review.rating)) + "☆".repeat(5 - Number(review.rating));
+      const author = document.createElement("strong");
+      author.textContent = "Cliente verificado";
+      const comment = document.createElement("p");
+      comment.textContent = review.comment;
+      const date = document.createElement("div");
+      date.className = "review-date";
+      const parsedDate = new Date(String(review.created_at || "").replace(" ", "T") + "Z");
+      date.textContent = Number.isNaN(parsedDate.getTime()) ? "" : parsedDate.toLocaleDateString("es-AR");
+      card.append(stars, author, comment, date);
+      list.appendChild(card);
+    });
+  } catch (error) {
+    summary.textContent = "No pudimos cargar las opiniones en este momento.";
+    list.replaceChildren();
+  }
+}
+loadReviews();
+
 const cart={};
 const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(n);
 const productArea=document.getElementById("products");
