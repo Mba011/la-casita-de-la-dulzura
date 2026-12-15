@@ -36,8 +36,13 @@ export async function onRequestPost({ request, env }) {
     if (parsedDate.getUTCDay() === 0) {
       return Response.json({ error: "Los domingos no realizamos entregas ni retiros." }, { status: 400 });
     }
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(deliveryTime) || deliveryTime < "09:00" || deliveryTime > "20:00") {
-      return Response.json({ error: "El horario debe estar entre las 09:00 y las 20:00." }, { status: 400 });
+    const isSaturday = parsedDate.getUTCDay() === 6;
+    const openingTime = isSaturday ? "10:00" : "09:00";
+    const closingTime = isSaturday ? "18:00" : "20:00";
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(deliveryTime) || deliveryTime < openingTime || deliveryTime > closingTime) {
+      return Response.json({ error: isSaturday
+        ? "Los sábados el horario es de 10:00 a 18:00."
+        : "El horario es de 09:00 a 20:00." }, { status: 400 });
     }
     const localParts = new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/Argentina/San_Juan",
