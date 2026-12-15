@@ -570,12 +570,11 @@
             <label for="reportPeriod">Período</label>
             <select id="reportPeriod">
               <option value="7">Últimos 7 días</option>
-              <option value="30">Últimos 30 días</option>
-              <option value="month" selected>Mes específico</option>
+              <option value="30" selected>Últimos 30 días</option>
+              <option value="month">Este mes</option>
               <option value="all">Todo el historial</option>
             </select>
           </div>
-          <div id="reportMonthWrap"><label for="reportMonth">Mes a consultar</label><input id="reportMonth" type="month"></div>
         </div>
         <div id="reportSummary" class="stats-grid"></div>
         <div id="reportComparison" aria-live="polite">Comparación con el período anterior.</div>
@@ -669,9 +668,8 @@
     const loginMessage = document.getElementById("loginMessage");
     const ordersMessage = document.getElementById("ordersMessage");
     const ordersList = document.getElementById("ordersList");
-    let allOrders = [];\n    let reportProductsCache = null;\n    let reportExpensesCache = null;
-    let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-    let calendarSelectedDate = localDateKey(new Date());
+    let allOrders = [];
+    let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);\n    let calendarSelectedDate = localDateKey(new Date());
     let knownOrderIds = null;
     let orderSoundEnabled = false;
     let orderPollStarted = false;
@@ -742,7 +740,7 @@
       menuToggle.setAttribute("aria-expanded", String(open));
     }
     function showAdminSection(sectionId) {
-      if (sectionId === "financePanel") loadFinance();\n      if (sectionId === "salesReportsPanel") loadReportReferenceData();
+      if (sectionId === "financePanel") loadFinance();
       if (sectionId === "calendarPanel") renderCalendar();
       document.querySelectorAll(".admin-section").forEach(section => {
         section.classList.toggle("section-hidden", section.id !== sectionId);
@@ -1748,72 +1746,143 @@
       });
     }
 
-    async function loadReportReferenceData() {
-      const box=document.getElementById("reportComparison");
-      try {
-        const [pr,er]=await Promise.all([fetch("/api/admin/products",{credentials:"same-origin"}),fetch("/api/admin/finance",{credentials:"same-origin"})]);
-        const pd=await pr.json(),ed=await er.json();
-        if(!pr.ok)throw new Error(pd.error||"No se pudieron cargar los costos.");
-        if(!er.ok)throw new Error(ed.error||"No se pudieron cargar los gastos.");
-        reportProductsCache=pd.products||[]; reportExpensesCache=ed.expenses||[]; renderSalesReports();
-      } catch(error){if(box)box.textContent="No se pudieron actualizar costos y gastos: "+error.message;}
-    }
-    function reportOrderDate(order){
-      const raw=String(order.created_at||"");const d=new Date(raw.replace(" ","T")+(raw.includes("Z")?"":"Z"));return Number.isNaN(d.getTime())?null:d;
-    }
-    function renderSalesReports(){
-      const period=document.getElementById("reportPeriod")?.value||"month";
-      const monthInput=document.getElementById("reportMonth"),wrap=document.getElementById("reportMonthWrap");
-      if(wrap)wrap.style.display=period==="month"?"":"none";
-      const now=new Date();let start=new Date(0),end=now;
-      if(period==="7"||period==="30"){start=new Date(now);start.setDate(start.getDate()-Number(period)+1);start.setHours(0,0,0,0);}
-      else if(period==="month"){
-        const selected=/^\d{4}-\d{2}$/.test(monthInput?.value||"")?monthInput.value:localBusinessDate().slice(0,7);
-        if(monthInput&&!monthInput.value)monthInput.value=selected;
-        const [y,m]=selected.split("-").map(Number);start=new Date(y,m-1,1);end=new Date(y,m,1);
-        if(y===now.getFullYear()&&m===now.getMonth()+1)end=now;
+    function renderSalesReports() {
+      const period = document.getElementById("reportPeriod")?.value || "30";
+      const now = new Date();
+      const start = new Date(now);
+      if (period === "7" || period === "30") {
+        start.setDate(start.getDate() - Number(period) + 1);
+        start.setHours(0, 0, 0, 0);
+      } else if (period === "month") {
+        start.setDate(1);
+        start.setHours(0, 0, 0, 0);
+      } else {
+        start.setTime(0);
       }
-      const inPeriod=o=>{const d=reportOrderDate(o);return d&&d>=start&&d<end;};
-      const periodOrders=allOrders.filter(inPeriod),delivered=periodOrders.filter(o=>(o.status||"pending")==="delivered");
-      const cancelled=periodOrders.filter(o=>(o.status||"")==="rejected").length;
-      const revenue=delivered.reduce((n,o)=>n+Number(o.total||0),0),products=new Map();
-      delivered.forEach(o=>{let items=[];try{items=JSON.parse(o.items_json||"[]");}catch{return;}if(!Array.isArray(items))return;items.forEach(it=>{
-        if(!it||typeof it!=="object")return;const name=String(it.name||it.product_name||it.title||"Producto").trim();
-        const qty=Number(it.quantity??it.qty??1),price=Number(it.price||0);if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0)return;
-        const v=products.get(name)||{quantity:0,revenue:0};v.quantity+=qty;v.revenue+=qty*price;products.set(name,v);
-      });});
-      const catalog=new Map((reportProductsCache||[]).map(p=>[String(p.name||"").trim().toLocaleLowerCase("es-AR"),p]));
-      let productCosts=0,costsComplete=delivered.length===0||products.size>0;
-      for(const [name,data] of products){const p=catalog.get(name.toLocaleLowerCase("es-AR"));const c=p?.cost===null||p?.cost===undefined||p?.cost===""?null:Number(p.cost);if(c===null||!Number.isFinite(c)||c<0)costsComplete=false;else productCosts+=c*data.quantity;}
-      const expenses=(reportExpensesCache||[]).filter(e=>{const raw=String(e.expense_date||"");const d=/^\d{4}-\d{2}-\d{2}$/.test(raw)?new Date(raw+"T12:00:00"):null;return d&&d>=start&&d<end;});
-      const expenseTotal=expenses.reduce((n,e)=>n+Number(e.amount||0),0),profit=costsComplete?revenue-productCosts-expenseTotal:null;
-      const summary=document.getElementById("reportSummary");summary.replaceChildren();
-      [["Ventas entregadas",money(revenue)],["Pedidos entregados",delivered.length],["Pedidos cancelados",cancelled],["Promedio por entrega",money(delivered.length?revenue/delivered.length:0)],["Costos de productos",costsComplete?money(productCosts):"Faltan costos"],["Gastos registrados",money(expenseTotal)],["Ganancia estimada",profit===null?"Incompleta":money(profit)]].forEach(([label,value])=>{
-        const card=document.createElement("div");card.className="stat-card";const cap=document.createElement("span");cap.textContent=label;const val=document.createElement("strong");val.textContent=value;card.append(cap,val);summary.appendChild(card);
+
+      const inPeriod = order => {
+        const date = new Date(String(order.created_at || "").replace(" ", "T") + (String(order.created_at || "").includes("Z") ? "" : "Z"));
+        return !Number.isNaN(date.getTime()) && date >= start && date <= now;
+      };
+      const delivered = allOrders.filter(order => (order.status || "pending") === "delivered" && inPeriod(order));
+      const revenue = delivered.reduce((sum, order) => sum + Number(order.total || 0), 0);
+      const count = delivered.length;
+      const summary = document.getElementById("reportSummary");
+      summary.replaceChildren();
+
+      [
+        ["Ingresos", money(revenue)],
+        ["Pedidos entregados", count],
+        ["Promedio por pedido", money(count ? revenue / count : 0)]
+      ].forEach(([label, value]) => {
+        const card = document.createElement("div");
+        card.className = "stat-card";
+        const caption = document.createElement("span");
+        caption.textContent = label;
+        const number = document.createElement("strong");
+        number.textContent = value;
+        card.append(caption, number);
+        summary.appendChild(card);
       });
-      const comparison=document.getElementById("reportComparison");
-      if(!reportProductsCache||!reportExpensesCache)comparison.textContent="Cargando costos y gastos para calcular la ganancia estimada...";
-      else if(period==="all")comparison.textContent="Estás viendo todo el historial. Elegí un mes específico para comparar con el mes anterior.";
-      else{
-        const prevStart=period==="month"?new Date(start.getFullYear(),start.getMonth()-1,1):new Date(start.getTime()-Number(period)*86400000);
-        const prev=allOrders.filter(o=>{const d=reportOrderDate(o);return(o.status||"pending")==="delivered"&&d&&d>=prevStart&&d<start;});
-        const prevRevenue=prev.reduce((n,o)=>n+Number(o.total||0),0),delta=revenue-prevRevenue,pct=prevRevenue>0?delta/prevRevenue*100:null;
-        comparison.textContent="Período anterior: "+money(prevRevenue)+" en "+prev.length+" pedidos entregados. "+(pct===null?(revenue>0?"Este período tuvo ventas y el anterior no registró ventas.":"Todavía no hay ventas para comparar."):(delta>=0?"Subiste ":"Bajaste ")+Math.abs(pct).toFixed(1).replace(".",",")+"% ("+money(Math.abs(delta))+") respecto del período anterior.");
-        if(period==="month"&&profit!==null)comparison.textContent+=" Ganancia estimada: "+money(profit)+" (ventas menos costos y gastos registrados).";
-        else if(period==="month"&&delivered.length&&!costsComplete)comparison.textContent+=" Completá los costos de elaboración de todos los productos vendidos para calcular la ganancia.";
+
+      const products = new Map();
+      delivered.forEach(order => {
+        let items = [];
+        try { items = JSON.parse(order.items_json || "[]"); } catch { return; }
+        if (!Array.isArray(items)) return;
+        items.forEach(item => {
+          if (!item || typeof item !== "object") return;
+          const name = String(item.name || item.product_name || item.title || "Producto").trim();
+          const quantity = Number(item.quantity ?? item.qty ?? 1);
+          const price = Number(item.price || 0);
+          if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(price) || price < 0) return;
+          const current = products.get(name) || { quantity: 0, revenue: 0 };
+          current.quantity += quantity;
+          current.revenue += quantity * price;
+          products.set(name, current);
+        });
+      });
+      const comparisonBox = document.getElementById("reportComparison");
+      if (period === "all") {
+        comparisonBox.textContent = "Elegí 7 días, 30 días o este mes para comparar las ventas con el período anterior.";
+      } else {
+        const duration = period === "month" ? null : Number(period);
+        const previousStart = period === "month"
+          ? new Date(start.getFullYear(), start.getMonth() - 1, 1)
+          : new Date(start.getTime() - duration * 24 * 60 * 60 * 1000);
+        const previousEnd = new Date(start.getTime() - 1);
+        const previous = allOrders.filter(order => {
+          if ((order.status || "pending") !== "delivered") return false;
+          const raw = String(order.created_at || "");
+          const date = new Date(raw.replace(" ", "T") + (raw.includes("Z") ? "" : "Z"));
+          return !Number.isNaN(date.getTime()) && date >= previousStart && date <= previousEnd;
+        });
+        const previousRevenue = previous.reduce((sum, order) => sum + Number(order.total || 0), 0);
+        const delta = revenue - previousRevenue;
+        const percent = previousRevenue > 0 ? (delta / previousRevenue) * 100 : null;
+        comparisonBox.textContent = "Período anterior: " + money(previousRevenue) + " en " + previous.length + " pedidos entregados. " +
+          (percent === null
+            ? (revenue > 0 ? "Este período tuvo ventas y el anterior no registró ventas." : "Todavía no hay ventas para comparar.")
+            : (delta >= 0 ? "Subiste " : "Bajaste ") + Math.abs(percent).toFixed(1).replace(".", ",") + "% (" + money(Math.abs(delta)) + ") respecto del período anterior.");
       }
-      const pb=document.getElementById("reportProducts");pb.replaceChildren();const ranked=[...products.entries()].sort((a,b)=>b[1].quantity-a[1].quantity);
-      if(ranked.length)ranked.forEach(([name,data],i)=>{const row=document.createElement("p");row.textContent=(i+1)+". "+name+" — "+data.quantity+" vendidos · "+money(data.revenue);pb.appendChild(row);});else pb.textContent="No hay productos vendidos en este período.";
-      const mb=document.getElementById("reportMonths");mb.replaceChildren();const totals=new Map();
-      allOrders.filter(o=>(o.status||"pending")==="delivered").forEach(o=>{const d=reportOrderDate(o);if(!d)return;const k=d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0");totals.set(k,(totals.get(k)||0)+Number(o.total||0));});
-      const months=[...totals.entries()].sort((a,b)=>b[0].localeCompare(a[0])).slice(0,6).reverse();
-      if(months.length)months.forEach(([m,total])=>{const row=document.createElement("p");row.textContent=m+" — "+money(total);mb.appendChild(row);});else mb.textContent="Todavía no hay ventas entregadas.";
-      const breakdown=(id,keyFn,labels)=>{const box=document.getElementById(id);box.replaceChildren();const map=new Map();delivered.forEach(o=>{const k=keyFn(o);map.set(k,(map.get(k)||0)+1);});if(!map.size){box.textContent="No hay pedidos entregados en este período.";return;}[...map.entries()].sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{const row=document.createElement("p");row.textContent=(labels[k]||k)+" — "+v+" pedidos";box.appendChild(row);});};
-      breakdown("reportFulfillment",o=>String(o.fulfillment||"other").toLowerCase(),{delivery:"Delivery",retiro:"Retiro",pickup:"Retiro"});
-      breakdown("reportPayments",o=>String(o.payment_method||"sin_dato"),{transfer_full:"Transferencia completa",transfer_deposit:"Transferencia con seña",sin_dato:"Sin dato"});
+
+      const productBox = document.getElementById("reportProducts");
+      productBox.replaceChildren();
+      const ranked = [...products.entries()].sort((a,b) => b[1].revenue - a[1].revenue);
+      if (ranked.length) {
+        ranked.forEach(([name, data], index) => {
+          const row = document.createElement("p");
+          row.textContent = (index + 1) + ". " + name + " — " + data.quantity + " vendidos · " + money(data.revenue);
+          productBox.appendChild(row);
+        });
+      } else productBox.textContent = "No hay productos vendidos en este período.";
+
+      const monthBox = document.getElementById("reportMonths");
+      monthBox.replaceChildren();
+      const monthTotals = new Map();
+      allOrders.filter(order => (order.status || "pending") === "delivered").forEach(order => {
+        const raw = String(order.created_at || "");
+        const date = new Date(raw.replace(" ", "T") + (raw.includes("Z") ? "" : "Z"));
+        if (Number.isNaN(date.getTime())) return;
+        const key = date.getUTCFullYear() + "-" + String(date.getUTCMonth() + 1).padStart(2, "0");
+        monthTotals.set(key, (monthTotals.get(key) || 0) + Number(order.total || 0));
+      });
+      const months = [...monthTotals.entries()].sort((a,b) => b[0].localeCompare(a[0])).slice(0,6).reverse();
+      if (months.length) {
+        months.forEach(([month, total]) => {
+          const row = document.createElement("p");
+          row.textContent = month + " — " + money(total);
+          monthBox.appendChild(row);
+        });
+      } else monthBox.textContent = "Todavía no hay ventas entregadas.";
+
+      const renderBreakdown = (elementId, keyFn, labels) => {
+        const box = document.getElementById(elementId);
+        box.replaceChildren();
+        const totals = new Map();
+        delivered.forEach(order => {
+          const key = keyFn(order);
+          totals.set(key, (totals.get(key) || 0) + 1);
+        });
+        if (!totals.size) {
+          box.textContent = "No hay pedidos entregados en este período.";
+          return;
+        }
+        [...totals.entries()].sort((a,b) => b[1]-a[1]).forEach(([key, value]) => {
+          const row = document.createElement("p");
+          row.textContent = (labels[key] || key) + " — " + value + " pedidos";
+          box.appendChild(row);
+        });
+      };
+      renderBreakdown("reportFulfillment",
+        order => String(order.fulfillment || "other").toLowerCase(),
+        { delivery: "Delivery", retiro: "Retiro", pickup: "Retiro" });
+      renderBreakdown("reportPayments",
+        order => String(order.payment_method || "sin_dato"),
+        { transfer_full: "Transferencia completa", transfer_deposit: "Transferencia con seña", sin_dato: "Sin dato" });
     }
-    document.getElementById("reportPeriod").addEventListener("change",renderSalesReports);
-    document.getElementById("reportMonth").addEventListener("change",renderSalesReports);
+
+    document.getElementById("reportPeriod").addEventListener("change", renderSalesReports);
 
     function renderCustomers() {
       const search = document.getElementById("customerSearch");
@@ -1834,7 +1903,6 @@
             phone,
             orders: [],
             deliveredSpend: 0,
-            deliveredOrders: 0,
             latestOrder: order
           });
         }
@@ -1842,7 +1910,6 @@
         customer.orders.push(order);
         if ((order.status || "pending") === "delivered") {
           customer.deliveredSpend += Number(order.total || 0);
-          customer.deliveredOrders++;
         }
         if (String(order.created_at || "") > String(customer.latestOrder.created_at || "")) {
           customer.latestOrder = order;
@@ -1861,6 +1928,10 @@
       const frequentBox = document.getElementById("frequentCustomers");
       frequentBox.replaceChildren();
       const frequent = Array.from(customers.values())
+        .map(customer => ({
+          ...customer,
+          deliveredOrders: customer.orders.filter(order => (order.status || "pending") === "delivered").length
+        }))
         .filter(customer => customer.deliveredOrders > 0)
         .sort((a, b) => b.deliveredOrders - a.deliveredOrders || b.deliveredSpend - a.deliveredSpend)
         .slice(0, 5);
@@ -1887,59 +1958,34 @@
         return;
       }
 
-      const statusLabels = {
-        pending: "Pendiente",
-        accepted: "Aceptado",
-        preparing: "En preparación",
-        out_for_delivery: "En camino",
-        ready_for_pickup: "Listo para retirar",
-        delivered: "Entregado",
-        rejected: "Rechazado"
-      };
-
       matches.forEach(customer => {
         const card = document.createElement("article");
         card.className = "order";
         addText(card, "h3", customer.name);
         if (customer.phone) addText(card, "p", "Teléfono: " + customer.phone);
-        addText(card, "p", "Pedidos realizados: " + customer.orders.length + " · Entregados: " + customer.deliveredOrders);
-        addText(card, "p", "Gasto acumulado en pedidos entregados: " + money(customer.deliveredSpend));
+        addText(card, "p", "Cantidad de pedidos: " + customer.orders.length);
+        addText(card, "p", "Gastado en pedidos entregados: " + money(customer.deliveredSpend));
         addText(card, "p", "Último pedido: #" + customer.latestOrder.id + (customer.latestOrder.created_at ? " · " + customer.latestOrder.created_at : ""));
 
-        const history = document.createElement("details");
-        history.className = "history-details";
-        const summary = document.createElement("summary");
-        summary.textContent = "Ver ficha completa e historial (" + customer.orders.length + ")";
-        history.appendChild(summary);
-
+        const recentTitle = addText(card, "p", "Compras recientes:");
+        recentTitle.style.fontWeight = "bold";
         customer.orders
           .slice()
           .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
+          .slice(0, 5)
           .forEach(order => {
-            const entry = document.createElement("div");
-            entry.style.cssText = "padding:8px 0;border-top:1px solid #eee1da";
-            addText(entry, "strong", "Pedido #" + order.id + " · " + money(order.total));
-            addText(entry, "p", "Fecha: " + (order.created_at || "Sin dato") + " · Estado: " + (statusLabels[order.status || "pending"] || order.status || "Pendiente"));
-            if (order.delivery_date || order.delivery_time) {
-              addText(entry, "p", "Entrega: " + [order.delivery_date, order.delivery_time].filter(Boolean).join(" · "));
-            }
-            if (order.fulfillment) addText(entry, "p", "Modalidad: " + (String(order.fulfillment).toLowerCase() === "delivery" ? "Delivery" : "Retiro"));
-            if (order.address) addText(entry, "p", "Dirección: " + order.address);
-            let items = [];
-            try { items = JSON.parse(order.items_json || "[]"); } catch {}
-            if (Array.isArray(items) && items.length) {
-              const itemNames = items.map(item => {
-                if (typeof item === "string") return item;
-                return (item.name || item.product_name || "Producto") + " x" + (item.quantity || item.qty || 1);
-              });
-              addText(entry, "p", "Productos: " + itemNames.join(", "));
-            }
-            history.appendChild(entry);
+            const statusLabels = {
+              pending: "Pendiente",
+              accepted: "Aceptado",
+              delivered: "Entregado",
+              rejected: "Rechazado"
+            };
+            addText(card, "p", "Pedido #" + order.id + " — " + money(order.total) + " — " + (statusLabels[order.status || "pending"] || order.status));
           });
-        card.appendChild(history);
 
         if (customer.phone) {
-          let whatsappNumber = customer.phone;
+          const digits = customer.phone;
+          let whatsappNumber = digits;
           if (whatsappNumber.startsWith("0")) whatsappNumber = whatsappNumber.slice(1);
           if (whatsappNumber.startsWith("54") && !whatsappNumber.startsWith("549")) {
             whatsappNumber = "549" + whatsappNumber.slice(2);
@@ -1967,6 +2013,7 @@
     }
 
     document.getElementById("customerSearch").addEventListener("input", renderCustomers);
+
 
     function updatePendingOrdersAlert() {
       const alertBox = document.getElementById("smartAlerts");
