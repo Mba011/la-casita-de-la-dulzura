@@ -89,6 +89,38 @@
 
     .refresh { background: #70594d; }
 
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 15px 0;
+    }
+
+    .filters-grid label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .filters-grid input, .filters-grid select {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #d8c8bf;
+      border-radius: 9px;
+      background: white;
+      color: #49352d;
+      font-size: 15px;
+    }
+
+    .filter-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .filter-actions button { flex: 1; }
+    .clear-filters { background: #8a7770; }
+
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
@@ -164,6 +196,35 @@
         <div id="statsGrid" class="stats-grid"></div>
       </section>
 
+      <section class="panel">
+        <h2>Historial de pedidos 🗂️</h2>
+        <p class="message">Filtrá los pedidos por estado o por fecha de creación.</p>
+        <div class="filters-grid">
+          <div>
+            <label for="filterStatus">Estado del pedido</label>
+            <select id="filterStatus">
+              <option value="all">Todos los estados</option>
+              <option value="pending">Pendientes</option>
+              <option value="accepted">Aceptados</option>
+              <option value="delivered">Entregados</option>
+              <option value="rejected">Rechazados</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterFrom">Desde</label>
+            <input id="filterFrom" type="date">
+          </div>
+          <div>
+            <label for="filterTo">Hasta</label>
+            <input id="filterTo" type="date">
+          </div>
+        </div>
+        <div class="filter-actions">
+          <button id="applyFilters">Aplicar filtros</button>
+          <button id="clearFilters" class="clear-filters" type="button">Limpiar</button>
+        </div>
+        <p id="filterMessage" class="message"></p>
+      </section>
       <div id="ordersList"></div>
     </section>
 
@@ -178,6 +239,7 @@
     const loginMessage = document.getElementById("loginMessage");
     const ordersMessage = document.getElementById("ordersMessage");
     const ordersList = document.getElementById("ordersList");
+    let allOrders = [];
 
     function showDashboard() {
       loginPanel.classList.add("hidden");
@@ -468,6 +530,36 @@
       }
     }
 
+    function renderFilteredOrders() {
+      const status = document.getElementById("filterStatus").value;
+      const from = document.getElementById("filterFrom").value;
+      const to = document.getElementById("filterTo").value;
+      const filterMessage = document.getElementById("filterMessage");
+      ordersList.replaceChildren();
+
+      const filtered = allOrders.filter(order => {
+        const orderStatus = order.status || "pending";
+        const orderDate = String(order.created_at || "").slice(0, 10);
+        if (status !== "all" && orderStatus !== status) return false;
+        if (from && (!orderDate || orderDate < from)) return false;
+        if (to && (!orderDate || orderDate > to)) return false;
+        return true;
+      });
+
+      filterMessage.textContent = "Mostrando " + filtered.length + " de " + allOrders.length + " pedidos.";
+      if (filtered.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "message";
+        empty.textContent = "No hay pedidos que coincidan con esos filtros.";
+        ordersList.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(order => {
+        ordersList.appendChild(renderOrder(order));
+      });
+    }
+
     async function loadOrders() {
       ordersMessage.textContent = "Cargando pedidos...";
       ordersList.replaceChildren();
@@ -493,17 +585,11 @@
           );
         }
 
-        if (!result.orders || result.orders.length === 0) {
-          ordersMessage.textContent = "Todavía no hay pedidos.";
-          return;
-        }
-
-        ordersMessage.textContent =
-          "Pedidos encontrados: " + result.orders.length;
-
-        result.orders.forEach(order => {
-          ordersList.appendChild(renderOrder(order));
-        });
+        allOrders = Array.isArray(result.orders) ? result.orders : [];
+        ordersMessage.textContent = allOrders.length
+          ? "Pedidos encontrados: " + allOrders.length
+          : "Todavía no hay pedidos.";
+        renderFilteredOrders();
 
       } catch (error) {
         ordersMessage.textContent = error.message;
@@ -542,6 +628,17 @@
         buttons.forEach(button => button.disabled = false);
       }
     }
+
+    document.getElementById("applyFilters")
+      .addEventListener("click", renderFilteredOrders);
+
+    document.getElementById("clearFilters")
+      .addEventListener("click", () => {
+        document.getElementById("filterStatus").value = "all";
+        document.getElementById("filterFrom").value = "";
+        document.getElementById("filterTo").value = "";
+        renderFilteredOrders();
+      });
 
     document.getElementById("refreshButton")
       .addEventListener("click", () => {
