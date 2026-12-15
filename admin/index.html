@@ -307,6 +307,27 @@
       return element;
     }
 
+    function copyTextButton(parent, label, value) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.style.width = "auto";
+      button.style.padding = "9px 14px";
+      button.style.margin = "6px 0 10px";
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          const previousText = button.textContent;
+          button.textContent = "¡Copiado!";
+          setTimeout(() => { button.textContent = previousText; }, 1600);
+        } catch {
+          alert("No se pudo copiar automáticamente. Mantené presionado el texto para copiarlo.");
+        }
+      });
+      parent.appendChild(button);
+      return button;
+    }
+
     function money(value) {
       return Number(value || 0).toLocaleString("es-AR", {
         style: "currency",
@@ -340,8 +361,10 @@
           mapsLink.style.color = "#9b5945";
           mapsLink.style.fontWeight = "bold";
           card.appendChild(mapsLink);
+          copyTextButton(card, "Copiar enlace de ubicación", mapsMatch[1]);
         } else {
           addText(card, "p", "Dirección: " + order.address);
+          copyTextButton(card, "Copiar dirección", String(order.address));
         }
       }
 
@@ -432,7 +455,11 @@
         const deliveryReference = notesParts.find(part => part.startsWith("Referencias de entrega: "));
         const otherNotes = notesParts.filter(part => !part.startsWith("Referencias de entrega: "));
         if (otherNotes.length) addText(card, "p", "Aclaraciones: " + otherNotes.join("\n"));
-        if (deliveryReference) addText(card, "p", deliveryReference);
+        if (deliveryReference) {
+          const referenceText = deliveryReference.replace(/^Referencias de entrega: /, "");
+          addText(card, "p", "Referencias de entrega: " + referenceText);
+          copyTextButton(card, "Copiar referencias", referenceText);
+        }
       }
 
       const status = order.status || "pending";
