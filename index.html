@@ -33,6 +33,7 @@ footer{text-align:center;padding:28px;color:#8e727e}
 <section class="panel">
 <h2>Tu carrito</h2><div id="cart"><p class="empty">Todavía no agregaste productos.</p></div>
 <div class="total" id="total">Total: $0</div><div class="muted" id="depositNotice" hidden style="background:#fff0f4;border:1px solid #f2c5d4;border-radius:12px;padding:13px;margin:12px 0;color:#633b4b"></div>
+<div id="paymentChoiceWrap" hidden style="margin:12px 0"><label for="paymentChoice">¿Cuánto querés pagar?</label><select id="paymentChoice"><option value="full">El total completo</option><option value="deposit">Solo el 40% de seña</option></select><p class="muted">La opción de seña está disponible para pedidos de 3 productos o más.</p></div>
 <h2>Datos del pedido</h2>
 <form id="orderForm">
 <label for="name">Tu nombre</label><input id="name" required placeholder="¿Cómo te llamás?">
@@ -74,7 +75,7 @@ const cart={};
 const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(n);
 const productArea=document.getElementById("products");
 products.forEach((p,i)=>{const card=document.createElement("article");card.className="card";card.innerHTML=(p.image?'<img src="'+p.image+'" alt="'+p.name+'" loading="lazy">':'')+'<h3>'+p.name+'</h3><div class="price">'+(p.price===null?"Precio a consultar":money(p.price))+'</div><button '+(p.price===null?'disabled':'')+'>'+(p.price===null?'Próximamente':'Agregar al carrito')+'</button>';if(p.price!==null)card.querySelector("button").onclick=()=>{cart[i]=(cart[i]||0)+1;renderCart()};productArea.appendChild(card)});
-function renderCart(){const el=document.getElementById("cart");el.innerHTML="";let total=0,count=0;Object.keys(cart).forEach(k=>{const p=products[k],q=cart[k];if(q<=0){delete cart[k];return}total+=p.price*q;count+=q;const row=document.createElement("div");row.className="cartrow";row.innerHTML='<span>'+p.name+'<br><small>'+money(p.price)+' c/u</small></span><span class="qty"><button type="button" aria-label="Quitar uno">−</button> '+q+' <button type="button" aria-label="Agregar uno">+</button></span>';const bs=row.querySelectorAll("button");bs[0].onclick=()=>{cart[k]--;renderCart()};bs[1].onclick=()=>{cart[k]++;renderCart()};el.appendChild(row)});if(!count)el.innerHTML='<p class="empty">Todavía no agregaste productos.</p>';document.getElementById("total").textContent="Total: "+money(total);const depositNotice=document.getElementById("depositNotice");if(count>=3){depositNotice.hidden=false;depositNotice.innerHTML='<strong>Seña del 40% requerida</strong><br>Los pedidos de 3 productos o más requieren una seña del 40%: '+money(Math.round(total*0.40))+'<br>Saldo restante: '+money(total-Math.round(total*0.40))+''}else{depositNotice.hidden=true;depositNotice.textContent=""}}
+function renderCart(){const el=document.getElementById("cart");el.innerHTML="";let total=0,count=0;Object.keys(cart).forEach(k=>{const p=products[k],q=cart[k];if(q<=0){delete cart[k];return}total+=p.price*q;count+=q;const row=document.createElement("div");row.className="cartrow";row.innerHTML='<span>'+p.name+'<br><small>'+money(p.price)+' c/u</small></span><span class="qty"><button type="button" aria-label="Quitar uno">−</button> '+q+' <button type="button" aria-label="Agregar uno">+</button></span>';const bs=row.querySelectorAll("button");bs[0].onclick=()=>{cart[k]--;renderCart()};bs[1].onclick=()=>{cart[k]++;renderCart()};el.appendChild(row)});if(!count)el.innerHTML='<p class="empty">Todavía no agregaste productos.</p>';document.getElementById("total").textContent="Total: "+money(total);const depositNotice=document.getElementById("depositNotice");const choiceWrap=document.getElementById("paymentChoiceWrap");if(count>=3){depositNotice.hidden=false;depositNotice.innerHTML='<strong>Podés elegir cómo pagar</strong><br>Pago completo: '+money(total)+'<br>Seña del 40%: '+money(Math.round(total*0.40))+'<br>Saldo restante: '+money(total-Math.round(total*0.40));choiceWrap.hidden=false}else{depositNotice.hidden=true;depositNotice.textContent="";choiceWrap.hidden=true;document.getElementById("paymentChoice").value="full"}}
 document.getElementById("method").onchange=e=>{const isDelivery=e.target.value==="Delivery";document.getElementById("addressWrap").hidden=!isDelivery;document.getElementById("address").required=isDelivery;const time=document.getElementById("time");time.min=isDelivery?"10:00":"";time.max=isDelivery?"20:00":"";document.getElementById("timeLabel").textContent=isDelivery?"Horario preferido para delivery (10:00 a 20:00)":"Horario preferido para retiro";};
   
 document.getElementById("copyTrackingCode").onclick = async () => {
@@ -116,7 +117,10 @@ document.getElementById("orderForm").onsubmit = async e => {
       };
     });
 
-    const deposit = itemCount >= 3
+    const paymentOption = itemCount >= 3
+      ? document.getElementById("paymentChoice").value
+      : "full";
+    const deposit = paymentOption === "deposit"
       ? Math.round(total * 0.40)
       : 0;
 
@@ -132,7 +136,8 @@ document.getElementById("orderForm").onsubmit = async e => {
         notes: document.getElementById("notes").value,
         items,
         total,
-        deposit
+        deposit,
+        payment_option: paymentOption
       })
     });
 
