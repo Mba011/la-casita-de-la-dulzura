@@ -82,7 +82,7 @@ const products=[
 {name:"Bizcochuelo por porción",price:1000,image:"Bizcochuelo-Porcion.jpg"},
 {name:"Bizcochuelo entero",price:8500,image:"Bizcochuelo-Completo.jpg"},
 {name:"Budín de mandarina",price:2500,image:"Budin-mandarina.jpg"},
-{name:"Budín de chocolate",price:3000,image:"Budin-Chocolate.jpg"},
+{name:"Budín de chocolate",price:1500,image:"Budin-Chocolate.jpg"},
 {name:"Budín marmolado",price:2500,image:"Budin-Marmolado.jpg"},
 {name:"Budín de vainilla con chips de chocolate",price:2500,image:"Budin-de-vainilla-con-chips-de-chocolate.jpg"},
 {name:"Ensalada de frutas",price:2500,image:"Ensalda-Frutas.jpg"},
@@ -134,7 +134,7 @@ products.forEach((p,i)=>{const card=document.createElement("article");card.class
 function renderCart(){const el=document.getElementById("cart");el.innerHTML="";let subtotal=0,count=0;Object.keys(cart).forEach(k=>{const p=products[k],q=cart[k];if(q<=0){delete cart[k];return}subtotal+=p.price*q;count+=q;const row=document.createElement("div");row.className="cartrow";row.innerHTML='<span>'+p.name+'<br><small>'+money(p.price)+' c/u</small></span><span class="qty"><button type="button" aria-label="Quitar uno">−</button> '+q+' <button type="button" aria-label="Agregar uno">+</button></span>';const bs=row.querySelectorAll("button");bs[0].onclick=()=>{cart[k]--;renderCart()};bs[1].onclick=()=>{cart[k]++;renderCart()};el.appendChild(row)});if(!count)el.innerHTML='<p class="empty">Todavía no agregaste productos.</p>';const deliveryFee=getDeliveryFee();const total=subtotal+deliveryFee;document.getElementById("deliveryFeeLine").textContent=deliveryFee?"Cargo de delivery (viernes/sábado): "+money(deliveryFee):"";document.getElementById("total").textContent="Total: "+money(total);const depositNotice=document.getElementById("depositNotice");const choiceWrap=document.getElementById("paymentChoiceWrap");if(count>=3){depositNotice.hidden=false;depositNotice.innerHTML='<strong>Podés elegir cómo pagar</strong><br>Pago completo: '+money(total)+'<br>Seña del 40%: '+money(Math.round(total*0.40))+'<br>Saldo restante: '+money(total-Math.round(total*0.40));choiceWrap.hidden=false}else{depositNotice.hidden=true;depositNotice.textContent="";choiceWrap.hidden=true;document.getElementById("paymentChoice").value="full"}}
 const dateInput=document.getElementById("date");
 const timeInput=document.getElementById("time");
-function getDeliveryFee(){if(document.getElementById("method").value!=="Delivery"||!dateInput.value)return 0;const weekday=new Date(dateInput.value+"T12:00:00").getDay();return weekday===5||weekday===6?3000:0;}
+function getDeliveryFee(){if(document.getElementById("method").value!=="Delivery"||!dateInput.value)return 0;const weekday=new Date(dateInput.value+"T12:00:00").getDay();return weekday===5||weekday===6?1500:0;}
 const calendarDays=document.getElementById("calendarDays");
 const todayString=localDateString();
 let calendarMonth=new Date(todayString+"T12:00:00");
