@@ -57,11 +57,22 @@ async function checkOrder(code) {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "No se pudo encontrar el pedido.");
     const order = data.order;
+    const amountDue = Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total);
+    const paymentDetails = order.status === "accepted"
+      ? "<hr><h3>Datos para realizar la transferencia</h3>" +
+        "<strong>Alias:</strong> lcdulzura<br>" +
+        "<strong>Titular:</strong> Lisandro Castro<br>" +
+        "<strong>Importe a transferir:</strong> " + money(amountDue) + "<br>" +
+        (Number(order.deposit) > 0
+          ? "<span class='muted'>Elegiste pagar una seña del 40%. El resto queda pendiente.</span>"
+          : "<span class='muted'>Elegiste pagar el total del pedido.</span>")
+      : "";
     resultBox.innerHTML =
       "<strong>Estado:</strong> " + (statusNames[order.status] || order.status) + "<br>" +
       "<strong>Pago:</strong> " + (paymentNames[order.payment_status] || order.payment_status) + "<br>" +
       "<strong>Total:</strong> " + money(order.total) + "<br>" +
       (Number(order.deposit) > 0 ? "<strong>Seña:</strong> " + money(order.deposit) + "<br>" : "") +
+      paymentDetails +
       "<p class='muted'>Guardá tu código para volver a consultar este pedido.</p>";
   } catch (error) {
     resultBox.textContent = error.message;
