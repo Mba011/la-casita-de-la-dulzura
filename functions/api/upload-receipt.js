@@ -83,10 +83,16 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: `Supabase rechazó el archivo (HTTP ${upload.status}). Revisaremos el motivo.` }, { status: 502 });
     }
 
-    await env.DB.prepare(`
+    const saved = await env.DB.prepare(`
       UPDATE orders SET receipt_url = ?, payment_status = 'reviewing'
-      WHERE id = ? AND payment_status = 'unpaid' AND receipt_url IS NULL
+      WHERE id = ? AND payment_status = 'unpaid'
+        AND (receipt_url IS NULL OR receipt_url = '')
     `).bind(objectPath, order.id).run();
+
+    if (!saved.meta || saved.meta.changes !== 1) {
+      console.error("Receipt uploaded but order reference was not saved:", order.id, saved.meta);
+      return Response.json({ error: "El archivo se subió, pero no se pudo vincular al pedido. Contactanos para revisarlo." }, { status: 500 });
+    }
 
     return Response.json({ success: true, message: "Comprobante recibido. Queda pendiente de revisión." });
   } catch (error) {
