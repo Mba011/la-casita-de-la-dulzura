@@ -51,6 +51,7 @@ const paymentNames = {
   reviewing: "Comprobante recibido, pendiente de revisión"
 };
 async function checkOrder(code) {
+  try { sessionStorage.setItem("trackingCode", code); } catch (_) {}
   history.replaceState(null, "", "/seguimiento.html?code=" + encodeURIComponent(code));
   resultBox.style.display = "block";
   resultBox.textContent = "Buscando tu pedido...";
@@ -124,7 +125,10 @@ form.addEventListener("submit", event => {
   const code = codeInput.value.trim();
   if (code) checkOrder(code);
 });
-const initialCode = new URLSearchParams(location.search).get("code");
+let initialCode = new URLSearchParams(location.search).get("code");
+if (!initialCode) {
+  try { initialCode = sessionStorage.getItem("trackingCode"); } catch (_) {}
+}
 if (initialCode) {
   codeInput.value = initialCode;
   checkOrder(initialCode);
