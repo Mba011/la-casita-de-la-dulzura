@@ -170,6 +170,18 @@ export async function onRequestPost({ request, env }) {
       discount
     ).run();
 
+    await env.DB.prepare(`
+      CREATE TABLE IF NOT EXISTS order_status_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id INTEGER NOT NULL,
+        from_status TEXT,
+        to_status TEXT NOT NULL,
+        changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `).run();
+    await env.DB.prepare("INSERT INTO order_status_history (order_id,from_status,to_status,changed_at) VALUES (?,NULL,?,?)")
+      .bind(Number(result.meta.last_row_id), "pending", new Date().toISOString()).run();
+
     if (couponCode) {
       await env.DB.prepare("UPDATE coupons SET uses=uses+1 WHERE code=? AND active=1 AND (max_uses IS NULL OR uses<max_uses)").bind(couponCode).run();
     }
