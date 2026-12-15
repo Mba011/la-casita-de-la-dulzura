@@ -1316,7 +1316,7 @@
         }
 
         const costs = new Map(products.map(product => [String(product.name).trim().toLocaleLowerCase("es-AR"), product]));
-        const totals = new Map();
+        const soldTotals = new Map();
         allOrders.filter(order => order.status === "delivered").forEach(order => {
           let items = []; try { items = JSON.parse(order.items_json || "[]"); } catch {}
           if (!Array.isArray(items)) return;
@@ -1324,21 +1324,47 @@
             if (!item || typeof item !== "object") return;
             const name = String(item.name || item.product_name || item.title || "Producto");
             const quantity = Number(item.quantity ?? item.qty ?? 1);
-            const product = costs.get(name.trim().toLocaleLowerCase("es-AR"));
-            if (!product || product.cost === null || product.cost === undefined || !Number.isFinite(quantity) || quantity <= 0) return;
-            const current = totals.get(name) || { quantity: 0, cost: 0, price: Number(product.price || 0) };
-            current.quantity += quantity; current.cost += Number(product.cost) * quantity;
-            totals.set(name, current);
+            const key = name.trim().toLocaleLowerCase("es-AR");
+            if (!costs.has(key) || !Number.isFinite(quantity) || quantity <= 0) return;
+            soldTotals.set(key, (soldTotals.get(key) || 0) + quantity);
           });
         });
         profitabilityList.replaceChildren();
-        if (!totals.size) {
-          profitabilityList.textContent = "Todavía no hay costos cargados o pedidos entregados para calcular la rentabilidad.";
+        if (!products.length) {
+          profitabilityList.textContent = "Primero agregá tus productos para consultar su rentabilidad.";
         } else {
-          [...totals.entries()].sort((a,b) => (b[1].quantity * b[1].price - b[1].cost) - (a[1].quantity * a[1].price - a[1].cost)).forEach(([name,data]) => {
-            const line = document.createElement("p");
-            line.textContent = name + " · " + data.quantity + " vendidos · Costo: " + money(data.cost) + " · Ganancia estimada: " + money(data.quantity * data.price - data.cost);
-            profitabilityList.appendChild(line);
+          products.slice().sort((a,b) => String(a.name).localeCompare(String(b.name), "es")).forEach(product => {
+            const row = document.createElement("article");
+            row.className = "order";
+            row.style.cssText = "padding:10px 12px;margin:8px 0;border-left-width:3px";
+            const name = document.createElement("strong");
+            name.textContent = product.name;
+            name.style.display = "block";
+            row.appendChild(name);
+            const price = Number(product.price);
+            const hasPrice = product.price !== null && product.price !== undefined && product.price !== "" && Number.isFinite(price);
+            const hasCost = product.cost !== null && product.cost !== undefined && product.cost !== "" && Number.isFinite(Number(product.cost));
+            const sold = soldTotals.get(String(product.name).trim().toLocaleLowerCase("es-AR")) || 0;
+            const detail = document.createElement("p");
+            detail.style.cssText = "margin:5px 0 0;font-size:12px";
+            if (!hasCost) {
+              detail.textContent = "Precio: " + (hasPrice ? money(price) : "Sin definir") + " · Costo: pendiente de cargar · Vendidos: " + sold;
+            } else if (!hasPrice) {
+              detail.textContent = "Costo: " + money(Number(product.cost)) + " · Falta definir el precio de venta · Vendidos: " + sold;
+            } else {
+              const cost = Number(product.cost);
+              const unitProfit = price - cost;
+              const margin = price > 0 ? (unitProfit / price) * 100 : null;
+              detail.textContent = "Precio: " + money(price) + " · Costo: " + money(cost) + " · Ganancia por unidad: " + money(unitProfit) + " · Margen: " + (margin === null ? "—" : margin.toFixed(1).replace(".", ",") + "%") + " · Vendidos: " + sold;
+            }
+            row.appendChild(detail);
+            if (hasCost && hasPrice) {
+              const total = document.createElement("p");
+              total.style.cssText = "margin:4px 0 0;font-size:12px;font-weight:bold;color:#8d4f3d";
+              total.textContent = "Ganancia estimada en pedidos entregados: " + money((price - Number(product.cost)) * sold);
+              row.appendChild(total);
+            }
+            profitabilityList.appendChild(row);
           });
         }
         message.textContent = "Datos financieros actualizados. Los importes son estimaciones según los costos que cargues.";
