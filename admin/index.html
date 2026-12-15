@@ -85,6 +85,7 @@
 
     .accept { background: #43865a; }
     .reject { background: #b94d4d; }
+    .delivered { background: #43865a; }
 
     .refresh { background: #70594d; }
   </style>
@@ -326,7 +327,8 @@
       const statusText = {
         pending: "Pendiente",
         accepted: "Aceptado",
-        rejected: "Rechazado"
+        rejected: "Rechazado",
+        delivered: "Entregado"
       };
 
       addText(
@@ -360,6 +362,21 @@
         });
 
         actions.append(accept, reject);
+        card.appendChild(actions);
+      } else if (status === "accepted") {
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        const delivered = document.createElement("button");
+        delivered.className = "delivered";
+        delivered.textContent = "Marcar como entregado";
+        delivered.addEventListener("click", () => {
+          if (confirm("¿Confirmás que el cliente ya recibió su pedido?")) {
+            updateOrder(order.id, "delivered", actions);
+          }
+        });
+
+        actions.appendChild(delivered);
         card.appendChild(actions);
       }
 
