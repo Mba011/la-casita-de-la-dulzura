@@ -428,7 +428,11 @@
       }
 
       if (order.notes) {
-        addText(card, "p", "Aclaraciones: " + order.notes);
+        const notesParts = String(order.notes).split("\n");
+        const deliveryReference = notesParts.find(part => part.startsWith("Referencias de entrega: "));
+        const otherNotes = notesParts.filter(part => !part.startsWith("Referencias de entrega: "));
+        if (otherNotes.length) addText(card, "p", "Aclaraciones: " + otherNotes.join("\n"));
+        if (deliveryReference) addText(card, "p", deliveryReference);
       }
 
       const status = order.status || "pending";
