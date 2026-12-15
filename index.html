@@ -35,7 +35,7 @@ footer{text-align:center;padding:28px;color:#8e727e}
 <section class="panel" style="margin-bottom:18px"><label for="productView">Mostrar productos</label><select id="productView"><option value="all">Todos los productos</option><option value="favorites">Mis favoritos ❤️</option></select><p class="muted" style="margin-bottom:0">Guardá tus dulces favoritos tocando el corazón para encontrarlos más rápido la próxima vez.</p></section>
 <section class="products" id="products"></section>
 <section class="panel">
-<h2>Tu carrito</h2><div id="cart"><p class="empty">Todavía no agregaste productos.</p></div>
+<h2>Tu carrito</h2><button type="button" id="repeatLastOrder" style="width:100%;margin:8px 0 14px" hidden>🔁 Repetir mi último pedido</button><p id="repeatOrderMessage" class="muted" style="text-align:center" hidden></p><div id="cart"><p class="empty">Todavía no agregaste productos.</p></div>
 <div class="muted" id="deliveryFeeLine" style="text-align:right;margin-top:8px"></div><div class="total" id="total">Total: $0</div><div class="muted" id="depositNotice" hidden style="background:#fff0f4;border:1px solid #f2c5d4;border-radius:12px;padding:13px;margin:12px 0;color:#633b4b"></div>
 <div id="paymentChoiceWrap" hidden style="margin:12px 0"><label for="paymentChoice">¿Cuánto querés pagar?</label><select id="paymentChoice"><option value="full">El total completo</option><option value="deposit">Solo el 40% de seña</option></select><p class="muted">La opción de seña está disponible para pedidos de 3 productos o más.</p></div>
 <h2>Datos del pedido</h2>
@@ -156,6 +156,48 @@ async function loadReviews() {
 loadReviews();
 
 const cart={};
+const repeatOrderButton = document.getElementById("repeatLastOrder");
+const repeatOrderMessage = document.getElementById("repeatOrderMessage");
+function getSavedLastOrder() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("lcd_last_order_items") || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch { return []; }
+}
+function updateRepeatOrderButton() {
+  const saved = getSavedLastOrder();
+  const usable = saved.some(item => products.some(product => product.name === item.name && product.price !== null));
+  repeatOrderButton.hidden = !usable;
+}
+repeatOrderButton.addEventListener("click", () => {
+  const saved = getSavedLastOrder();
+  const restored = {};
+  let missing = [];
+  saved.forEach(item => {
+    const index = products.findIndex(product => product.name === item.name && product.price !== null);
+    const quantity = Number(item.quantity);
+    if (index < 0 || !Number.isInteger(quantity) || quantity < 1) {
+      missing.push(item.name || "Un producto");
+      return;
+    }
+    restored[index] = (restored[index] || 0) + quantity;
+  });
+  if (!Object.keys(restored).length) {
+    repeatOrderMessage.hidden = false;
+    repeatOrderMessage.textContent = "No pudimos recuperar los productos de tu último pedido.";
+    return;
+  }
+  if (Object.keys(cart).length && !confirm("Esto reemplazará los productos que ya tenés en el carrito. ¿Continuar?")) return;
+  Object.keys(cart).forEach(key => delete cart[key]);
+  Object.assign(cart, restored);
+  renderCart();
+  repeatOrderMessage.hidden = false;
+  repeatOrderMessage.textContent = missing.length
+    ? "Recuperamos tu pedido. Algunos productos ya no están disponibles: " + missing.join(", ")
+    : "¡Listo! Recuperamos los productos de tu último pedido. Revisá cantidades y precios antes de confirmar. 💗";
+  document.getElementById("cart").scrollIntoView({ behavior: "smooth", block: "center" });
+});
+updateRepeatOrderButton();
 const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(n);
 const productArea=document.getElementById("products");
 let favoriteProducts = [];
@@ -363,6 +405,15 @@ document.getElementById("orderForm").onsubmit = async e => {
       throw new Error("El pedido se guardó, pero no recibimos el código de seguimiento. Contactanos antes de volver a enviar el pedido.");
     }
 
+    try {
+      localStorage.setItem("lcd_last_order_items", JSON.stringify(items.map(item => ({
+        name: item.name,
+        quantity: item.quantity
+      }))));
+      updateRepeatOrderButton();
+      repeatOrderMessage.hidden = true;
+    } catch {}
+    
     const trackingUrl = new URL("/seguimiento.html?code=" + encodeURIComponent(result.tracking_code), location.origin).href;
     document.getElementById("trackingCode").textContent = result.tracking_code;
     document.getElementById("trackingLink").href = trackingUrl;
