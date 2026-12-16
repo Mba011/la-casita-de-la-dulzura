@@ -1435,7 +1435,23 @@
           });
           actionWrap.appendChild(button);
           form.append(amountWrap,dateWrap,actionWrap);
-          card.append(heading,detail,form);
+          card.append(heading,detail);
+          const orderPayments = (paymentsByOrder.get(String(order.id)) || []).slice().sort((a,b) => String(a.payment_date).localeCompare(String(b.payment_date)));
+          if (orderPayments.length) {
+            const paymentHistory = document.createElement("details");
+            paymentHistory.style.cssText = "margin:5px 0 8px;font-size:12px";
+            const historyTitle = document.createElement("summary");
+            historyTitle.textContent = "Ver cobros registrados (" + orderPayments.length + ")";
+            paymentHistory.appendChild(historyTitle);
+            orderPayments.forEach(payment => {
+              const entry = document.createElement("p");
+              entry.style.cssText = "margin:4px 0 4px 12px;color:#76645c";
+              entry.textContent = payment.payment_date + " · " + money(payment.amount) + (payment.source === "receipt" ? " · Comprobante verificado" : " · Cobro manual");
+              paymentHistory.appendChild(entry);
+            });
+            card.appendChild(paymentHistory);
+          }
+          card.appendChild(form);
           list.appendChild(card);
         });
       }
