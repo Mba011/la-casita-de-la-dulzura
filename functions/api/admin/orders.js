@@ -1,4 +1,5 @@
 async function ensureOrderHistoryTable(DB) {
+  await DB.prepare(`CREATE TABLE IF NOT EXISTS order_activity_log (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, action TEXT NOT NULL, details TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
   await DB.prepare(`
     CREATE TABLE IF NOT EXISTS order_status_history (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -22,6 +23,13 @@ export async function onRequestGet({ env }) {
       FROM order_status_history
       ORDER BY changed_at ASC, id ASC
     `).all();
+    const activity = await env.DB.prepare(`SELECT order_id, action, details, created_at FROM order_activity_log ORDER BY created_at ASC, id ASC`).all();
+    const activityByOrder = new Map();
+    for (const entry of activity.results || []) {
+      const key = String(entry.order_id);
+      if (!activityByOrder.has(key)) activityByOrder.set(key, []);
+      activityByOrder.get(key).push(entry);
+    }
     const byOrder = new Map();
     for (const entry of history.results || []) {
       const key = String(entry.order_id);
@@ -32,7 +40,8 @@ export async function onRequestGet({ env }) {
       success: true,
       orders: (result.results || []).map(order => ({
         ...order,
-        status_history: byOrder.get(String(order.id)) || []
+        status_history: byOrder.get(String(order.id)) || [],
+        activity_history: activityByOrder.get(String(order.id)) || []
       }))
     });
   } catch (error) {
@@ -71,7 +80,9 @@ export async function onRequestPatch({ request, env }) {
     await env.DB.batch([
       env.DB.prepare("UPDATE orders SET status=? WHERE id=?").bind(status, id),
       env.DB.prepare("INSERT INTO order_status_history (order_id,from_status,to_status,changed_at) VALUES (?,?,?,?)")
-        .bind(id, current, status, new Date().toISOString())
+        .bind(id, current, status, new Date().toISOString()),
+      env.DB.prepare("INSERT INTO order_activity_log (order_id,action,details,created_at) VALUES (?,?,?,?)")
+        .bind(id, "status", "Estado: " + current + " → " + status, new Date().toISOString())
     ]);
     return Response.json({ success: true, status });
   } catch {
@@ -101,6 +112,7 @@ export async function onRequestDelete({ request, env }) {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM reviews WHERE order_id = ?").bind(orderId),
       env.DB.prepare("DELETE FROM order_status_history WHERE order_id = ?").bind(orderId),
+      env.DB.prepare("DELETE FROM order_activity_log WHERE order_id = ?").bind(orderId),
       env.DB.prepare("DELETE FROM orders WHERE id = ?").bind(orderId)
     ]);
 
