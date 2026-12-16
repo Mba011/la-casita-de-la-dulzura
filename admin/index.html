@@ -1188,6 +1188,23 @@
         addText(card, "small", "Recibido: " + order.created_at);
       }
 
+      const activity = Array.isArray(order.activity_history) ? order.activity_history : [];
+      if (activity.length) {
+        const details = document.createElement("details");
+        details.className = "history-details";
+        const summary = document.createElement("summary");
+        summary.textContent = "📋 Actividad del pedido (" + activity.length + ")";
+        details.appendChild(summary);
+        const list = document.createElement("ul");
+        activity.slice().reverse().forEach(entry => {
+          const item = document.createElement("li");
+          const date = entry.created_at ? new Date(entry.created_at).toLocaleString("es-AR") : "Fecha no disponible";
+          item.textContent = (entry.details || entry.action || "Modificación") + " · " + date;
+          list.appendChild(item);
+        });
+        details.appendChild(list);
+        card.appendChild(details);
+      }
       const history = Array.isArray(order.status_history) ? order.status_history : [];
       if (history.length) {
         const details = document.createElement("details");
