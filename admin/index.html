@@ -2063,8 +2063,12 @@
       const todayOrders = allOrders.filter(order => sameLocalDay(order.created_at));
       const deliveredToday = todayOrders.filter(order => order.status === "delivered");
       const salesToday = deliveredToday.reduce((sum, order) => sum + Number(order.total || 0), 0);
+      const todayKey = localBusinessDate();
+      const deliveriesToday = allOrders
+        .filter(order => orderCalendarDate(order) === todayKey && !["delivered", "rejected", "cancelled"].includes(String(order.status || "pending").toLowerCase()))
+        .sort((a,b) => String(a.delivery_time || "").localeCompare(String(b.delivery_time || "")));
 
-      const addAlert = (title, detail, tone, showOrders = true) => {
+      const addAlert = (title, detail, tone, showOrders = true, onClick = null) => {
         const card = document.createElement("div");
         card.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 13px;border-radius:10px;border:1px solid " + (tone === "warning" ? "#f0d5a7" : tone === "success" ? "#b9ddc3" : "#d8c9c2") + ";background:" + (tone === "warning" ? "#fff8eb" : tone === "success" ? "#effaf1" : "#faf6f3") + ";color:#59463e";
         const copy = document.createElement("div");
@@ -2080,7 +2084,10 @@
           button.type = "button";
           button.textContent = "Ver pedidos";
           button.style.cssText = "width:auto;margin:0;padding:7px 11px;font-size:12px";
-          button.addEventListener("click", () => showAdminSection("ordersPanel"));
+          button.addEventListener("click", () => {
+            if (typeof onClick === "function") onClick();
+            else showAdminSection("ordersPanel");
+          });
           card.appendChild(button);
         }
         alertBox.appendChild(card);
@@ -2096,7 +2103,18 @@
       if (ready.length) {
         addAlert("📦 " + ready.length + (ready.length === 1 ? " pedido listo para completar" : " pedidos listos para completar"), "Incluye pedidos en camino y pedidos listos para retirar.", "success");
       }
-      addAlert("📅 Resumen de hoy: " + todayOrders.length + (todayOrders.length === 1 ? " pedido" : " pedidos"), "Entregados: " + deliveredToday.length + " · Ventas de pedidos entregados: " + money(salesToday), "info", false);
+      if (deliveriesToday.length) {
+        addAlert("🗓️ " + deliveriesToday.length + (deliveriesToday.length === 1 ? " entrega programada para hoy" : " entregas programadas para hoy"),
+          deliveriesToday.map(order => (order.delivery_time ? order.delivery_time + " · " : "") + "#" + order.id + " " + (order.customer_name || "Cliente")).join("  |  "),
+          "warning", true, () => {
+            calendarSelectedDate = todayKey;
+            calendarMonth = new Date(todayKey + "T12:00:00");
+            calendarMonth.setDate(1);
+            renderCalendar();
+            showAdminSection("calendarPanel");
+          });
+      }
+      addAlert("📅 Pedidos recibidos hoy: " + todayOrders.length, "Entregados: " + deliveredToday.length + " · Ventas de pedidos entregados: " + money(salesToday), "info", false);
       if (!stalePending.length && !unpaid.length && !ready.length) {
         addAlert("✅ No hay alertas operativas", "Por ahora no hay pedidos demorados, pagos pendientes de confirmar ni entregas por completar.", "success", false);
       }
