@@ -57,6 +57,8 @@ export async function onRequestPost({ request, env }) {
       env.DB.prepare("INSERT INTO order_payments (order_id,amount,payment_date,source) VALUES (?,?,?,'manual')").bind(orderId, amount, date)
     ];
     if (nextTotal >= Number(order.total || 0)) statements.push(env.DB.prepare("UPDATE orders SET payment_status='paid' WHERE id=?").bind(orderId));
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS order_activity_log (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, action TEXT NOT NULL, details TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    statements.push(env.DB.prepare("INSERT INTO order_activity_log (order_id,action,details,created_at) VALUES (?,?,?,?)").bind(orderId, "payment", "Cobro manual registrado: $" + amount + " · Fecha: " + date, new Date().toISOString()));
     await env.DB.batch(statements);
     return Response.json({ success: true, remaining: Math.max(0, Number(order.total || 0) - nextTotal) });
   } catch { return Response.json({ error: "No se pudo registrar el cobro." }, { status: 500 }); }
