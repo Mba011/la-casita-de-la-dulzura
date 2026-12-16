@@ -15,7 +15,7 @@ export async function onRequestPost({ request, env }) {
       LIMIT 1
     `).bind(orderId).first();
 
-    const savedPhone = String(order?.customer_phone || "").replace(/\\D/g, "");
+    const savedPhone = String(order?.customer_phone || "").replace(/\D/g, "");
     // Acepta el mismo número con o sin prefijo internacional argentino.
     const phoneMatches = savedPhone.length >= 10 && phone.length >= 10 &&
       savedPhone.slice(-10) === phone.slice(-10);
