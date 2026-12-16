@@ -7,7 +7,7 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: "Pedido inválido." }, { status: 400 });
     }
 
-    const order = await env.DB.prepare("SELECT id,total,deposit FROM orders WHERE id=? AND status='accepted' AND payment_status='reviewing' AND receipt_url IS NOT NULL").bind(orderId).first();
+    const order = await env.DB.prepare("SELECT id,total,deposit FROM orders WHERE id=? AND status!='rejected' AND payment_status='reviewing' AND receipt_url IS NOT NULL").bind(orderId).first();
     if (!order) return Response.json({ error: "No se pudo verificar el pago. Comprobá que exista un comprobante pendiente." }, { status: 400 });
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS order_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, amount INTEGER NOT NULL, payment_date TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'manual', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS order_activity_log (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, action TEXT NOT NULL, details TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
