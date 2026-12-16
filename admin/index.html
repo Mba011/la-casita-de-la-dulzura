@@ -916,6 +916,47 @@
       card.className = "order";
 
       addText(card, "h3", "Pedido #" + order.id);
+      const quickStatus = { pending:"Pendiente", accepted:"Aceptado", preparing:"En preparación", out_for_delivery:"En camino", ready_for_pickup:"Listo para retirar", delivered:"Entregado", rejected:"Rechazado" };
+      const quickPayment = { unpaid:"Pendiente", reviewing:"Comprobante recibido · Revisar", paid:"Pago verificado" };
+      const quickBox = document.createElement("div");
+      quickBox.style.cssText = "padding:10px 12px;margin:8px 0 12px;border:1px solid #eadbd3;border-radius:10px;background:#fffaf7;font-size:13px;line-height:1.55";
+      const quickLine = document.createElement("strong");
+      quickLine.textContent = (quickStatus[order.status || "pending"] || order.status || "Pendiente") + " · " +
+        (order.delivery_date || "Fecha a coordinar") + (order.delivery_time ? " · " + order.delivery_time : "") +
+        " · " + money(order.total);
+      quickBox.appendChild(quickLine);
+      const quickPaymentLine = document.createElement("div");
+      quickPaymentLine.textContent = "Pago: " + (quickPayment[order.payment_status] || order.payment_status || "Pendiente");
+      quickBox.appendChild(quickPaymentLine);
+      card.appendChild(quickBox);
+
+      const copyQuick = document.createElement("button");
+      copyQuick.type = "button";
+      copyQuick.textContent = "📋 Copiar ficha del pedido";
+      copyQuick.style.cssText = "width:auto;margin:0 0 12px;padding:8px 12px";
+      copyQuick.addEventListener("click", () => {
+        let quickItems = [];
+        try { quickItems = JSON.parse(order.items_json || "[]"); } catch {}
+        const itemLines = Array.isArray(quickItems) ? quickItems.map(item => typeof item === "string" ? item : (item.name || item.product_name || item.title || "Producto") + " x" + (item.quantity ?? item.qty ?? 1)) : [];
+        const notes = String(order.notes || "");
+        const lines = [
+          "LA CASITA DE LA DULZURA · PEDIDO #" + order.id,
+          "Cliente: " + (order.customer_name || "Sin nombre"),
+          "Teléfono: " + (order.customer_phone || "Sin dato"),
+          "Estado: " + (quickStatus[order.status || "pending"] || order.status || "Pendiente"),
+          "Entrega: " + (order.delivery_date || "A coordinar") + (order.delivery_time ? " · " + order.delivery_time : ""),
+          "Modalidad: " + (String(order.fulfillment || "").toLowerCase() === "delivery" ? "Delivery" : "Retiro"),
+          "Dirección: " + (order.address || "Sin dirección"),
+          "Productos: " + (itemLines.join(", ") || "Sin detalle"),
+          "Total: " + money(order.total),
+          "Seña: " + money(order.deposit || 0),
+          "Saldo: " + money(Math.max(0, Number(order.total || 0) - Number(order.deposit || 0))),
+          "Pago: " + (quickPayment[order.payment_status] || order.payment_status || "Pendiente"),
+          "Aclaraciones: " + (notes || "Ninguna")
+        ];
+        copyTextButton(card, "", lines.join("\n"));
+      });
+      card.appendChild(copyQuick);
       addText(card, "p", "Cliente: " + order.customer_name);
 
       if (order.customer_phone) {
