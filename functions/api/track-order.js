@@ -27,7 +27,8 @@ export async function onRequestGet({ request, env }) {
 
     const result = await env.DB.prepare(`
       SELECT orders.tracking_code, orders.status, orders.payment_method,
-             orders.payment_status, orders.total, orders.deposit, orders.created_at,\n             orders.fulfillment, orders.coupon_code, orders.discount,
+             orders.payment_status, orders.total, orders.deposit, orders.created_at,
+             orders.fulfillment, orders.coupon_code, orders.discount,
              EXISTS (
                SELECT 1 FROM reviews WHERE reviews.order_id = orders.id
              ) AS has_review
