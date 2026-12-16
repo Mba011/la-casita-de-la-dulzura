@@ -1052,7 +1052,7 @@
         const messageTemplates = [
           ["received", "Pedido recibido", "Hola " + (order.customer_name || "") + "! 💗 Recibimos tu pedido #" + order.id + " en La Casita de la Dulzura. Muchas gracias por elegirnos. En breve te confirmamos los detalles."],
           ["confirmed", "Pedido confirmado", "Hola " + (order.customer_name || "") + "! 💗 Tu pedido #" + order.id + " quedó confirmado. ¡Muchas gracias por tu compra!"],
-          ["preparing", "En preparación", "Hola " + (order.customer_name || "") + "! 🍰 Te contamos que estamos preparando tu pedido #" + order.id +. " ¡Ya falta menos!"],
+          ["preparing", "En preparación", "Hola " + (order.customer_name || "") + "! 🍰 Te contamos que estamos preparando tu pedido #" + order.id + ". ¡Ya falta menos!"],
           ["ready", "Listo para retirar / entregar", "Hola " + (order.customer_name || "") + "! 💗 Tu pedido #" + order.id + " ya está listo. " + (String(order.fulfillment || "").toLowerCase() === "delivery" ? "Coordinaremos la entrega." : "Podés pasar a retirarlo en el horario acordado.")],
           ["delivered", "Pedido entregado", "Hola " + (order.customer_name || "") + "! 💗 Esperamos que disfrutes tu pedido #" + order.id + ". ¡Gracias por comprar en La Casita de la Dulzura!"]
         ];
