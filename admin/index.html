@@ -442,6 +442,22 @@
       .admin-content .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
     }
 
+  
+    /* Agenda de entregas compacta */
+    #agendaPanel { padding:12px; }
+    .agenda-filters { display:flex; gap:6px; margin:8px 0; }
+    .agenda-filters button { flex:1; margin:0; padding:7px 5px; font-size:12px; background:#eee3dd; color:#65483d; }
+    .agenda-filters button.active { background:#9b5945; color:white; }
+    #agendaSummary { margin:6px 0; }
+    #agendaOrders .agenda-day-title { margin:12px 0 5px; font-size:13px; color:#8d4f3d; text-transform:capitalize; }
+    #agendaOrders .agenda-order { display:flex; align-items:center; gap:8px; padding:8px; margin:5px 0; border:1px solid #eee1da; border-left:3px solid #c99a65; border-radius:9px; background:#fffaf7; }
+    #agendaOrders .agenda-order.done { border-left-color:#43865a; }
+    #agendaOrders .agenda-order-main { flex:1; min-width:0; }
+    #agendaOrders .agenda-order strong { display:block; font-size:12px; }
+    #agendaOrders .agenda-order small { display:block; margin-top:2px; color:#76645c; font-size:11px; overflow-wrap:anywhere; }
+    #agendaOrders .agenda-order button { width:auto; flex:0 0 auto; margin:0; padding:6px 8px; font-size:11px; }
+    @media(max-width:420px) { .agenda-filters { gap:4px; } .agenda-filters button { font-size:11px; } }
+
   </style>
 </head>
 
@@ -487,6 +503,7 @@
         <button type="button" class="nav-link active" data-section="statsPanel"><span>📊</span> Resumen</button>
         <button type="button" class="nav-link" data-section="ordersPanel"><span>🧾</span> Pedidos</button>
         <button type="button" class="nav-link" data-section="calendarPanel"><span>🗓️</span> Calendario</button>
+        <button type="button" class="nav-link" data-section="agendaPanel"><span>📋</span> Agenda de entregas</button>
         <button type="button" class="nav-link" data-section="productsAdminPanel"><span>🧁</span> Productos</button>
         <button type="button" class="nav-link" data-section="couponsAdminPanel"><span>🎟️</span> Promociones</button>
         <button type="button" class="nav-link" data-section="customersPanel"><span>👥</span> Clientes</button>
@@ -554,6 +571,19 @@
         <div class="calendar-legend"><span><i></i> Pendientes / en curso</span><span><i class="done"></i> Entregados</span></div>
         <h3 id="calendarDayTitle">Pedidos del día</h3>
         <div id="calendarDayOrders"><p class="message">Seleccioná un día para ver sus pedidos.</p></div>
+      </section>
+
+
+      <section class="panel admin-section section-hidden" id="agendaPanel">
+        <h2>Agenda de entregas 📋</h2>
+        <p class="message">Pedidos activos ordenados por horario.</p>
+        <div class="agenda-filters">
+          <button type="button" class="agenda-filter active" data-agenda-range="today">Hoy</button>
+          <button type="button" class="agenda-filter" data-agenda-range="tomorrow">Mañana</button>
+          <button type="button" class="agenda-filter" data-agenda-range="week">Próximos 7 días</button>
+        </div>
+        <p id="agendaSummary" class="message" aria-live="polite"></p>
+        <div id="agendaOrders"></div>
       </section>
 
       <section class="panel admin-section" id="statsPanel">
@@ -770,6 +800,7 @@
     function showAdminSection(sectionId) {
       if (sectionId === "financePanel") loadFinance();
       if (sectionId === "calendarPanel") renderCalendar();
+      if (sectionId === "agendaPanel") renderAgenda();
       document.querySelectorAll(".admin-section").forEach(section => {
         section.classList.toggle("section-hidden", section.id !== sectionId);
       });
@@ -2297,6 +2328,76 @@
       downloadCsv("ventas-entregadas-la-casita-" + new Date().toISOString().slice(0,10) + ".csv",["Pedido","Fecha","Cliente","Teléfono","Modalidad","Total cobrado","Descuento","Cupón","Estado del pago"],rows);
     });
 
+
+    let agendaRange = "today";
+    function agendaDateOffset(offset) {
+      const parts = localBusinessDate().split("-").map(Number);
+      const date = new Date(parts[0], parts[1] - 1, parts[2] + offset, 12);
+      return localDateKey(date);
+    }
+    function renderAgenda() {
+      const list = document.getElementById("agendaOrders");
+      const summary = document.getElementById("agendaSummary");
+      if (!list || !summary) return;
+      document.querySelectorAll("[data-agenda-range]").forEach(button => {
+        button.classList.toggle("active", button.dataset.agendaRange === agendaRange);
+      });
+      const start = agendaDateOffset(agendaRange === "tomorrow" ? 1 : 0);
+      const end = agendaDateOffset(agendaRange === "week" ? 6 : agendaRange === "tomorrow" ? 1 : 0);
+      const active = allOrders.filter(order => {
+        const status = String(order.status || "pending").toLowerCase();
+        const date = orderCalendarDate(order);
+        return !["delivered","rejected","cancelled"].includes(status) && date >= start && date <= end;
+      }).sort((a,b) => orderCalendarDate(a).localeCompare(orderCalendarDate(b)) || String(a.delivery_time || "99:99").localeCompare(String(b.delivery_time || "99:99")));
+      list.replaceChildren();
+      summary.textContent = active.length + (active.length === 1 ? " pedido activo" : " pedidos activos") + " en este período.";
+      if (!active.length) {
+        const empty = document.createElement("p");
+        empty.className = "message";
+        empty.textContent = "No hay entregas pendientes para este período.";
+        list.appendChild(empty);
+        return;
+      }
+      let lastDate = "";
+      active.forEach(order => {
+        const date = orderCalendarDate(order);
+        if (date !== lastDate) {
+          lastDate = date;
+          const heading = document.createElement("h3");
+          heading.className = "agenda-day-title";
+          const label = date === agendaDateOffset(0) ? "Hoy" : date === agendaDateOffset(1) ? "Mañana" : new Date(date + "T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"short"});
+          heading.textContent = label;
+          list.appendChild(heading);
+        }
+        const row = document.createElement("article");
+        row.className = "agenda-order";
+        const main = document.createElement("div");
+        main.className = "agenda-order-main";
+        const title = document.createElement("strong");
+        title.textContent = (order.delivery_time || "Horario a coordinar") + " · Pedido #" + order.id;
+        const detail = document.createElement("small");
+        const modality = String(order.fulfillment || "").toLowerCase() === "delivery" ? "Delivery" : "Retiro";
+        detail.textContent = (order.customer_name || "Cliente") + " · " + modality + " · " + (order.status === "pending" ? "Pendiente" : order.status === "preparing" ? "En preparación" : order.status === "out_for_delivery" ? "En camino" : order.status === "ready_for_pickup" ? "Listo para retirar" : "Aceptado");
+        main.append(title,detail);
+        const open = document.createElement("button");
+        open.type = "button";
+        open.textContent = "Ver";
+        open.addEventListener("click", () => {
+          showAdminSection("ordersPanel");
+          document.getElementById("filterCustomer").value = String(order.customer_phone || order.customer_name || "");
+          document.getElementById("filterStatus").value = "all";
+          document.getElementById("filterFrom").value = "";
+          document.getElementById("filterTo").value = "";
+          renderFilteredOrders();
+        });
+        row.append(main,open);
+        list.appendChild(row);
+      });
+    }
+    document.querySelectorAll("[data-agenda-range]").forEach(button => {
+      button.addEventListener("click", () => { agendaRange = button.dataset.agendaRange; renderAgenda(); });
+    });
+
     function renderCalendar() {
       const grid = document.getElementById("calendarGrid");
       if (!grid) return;
@@ -2407,6 +2508,7 @@
         knownOrderIds = incomingOrders.map(order => String(order.id));
         allOrders = incomingOrders;
         renderCalendar();
+        if (!document.getElementById("agendaPanel").classList.contains("section-hidden")) renderAgenda();
         if (!document.getElementById("financePanel").classList.contains("section-hidden")) loadFinance();
         updatePendingOrdersAlert();
         renderCustomers();
