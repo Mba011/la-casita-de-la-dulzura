@@ -954,7 +954,10 @@
           "Pago: " + (quickPayment[order.payment_status] || order.payment_status || "Pendiente"),
           "Aclaraciones: " + (notes || "Ninguna")
         ];
-        copyTextButton(card, "", lines.join("\n"));
+        navigator.clipboard.writeText(lines.join("\n")).then(() => {
+          copyQuick.textContent = "✓ Ficha copiada";
+          setTimeout(() => { copyQuick.textContent = "📋 Copiar ficha del pedido"; }, 1600);
+        }).catch(() => alert("No se pudo copiar automáticamente. Revisá los datos del pedido y copialos manualmente."));
       });
       card.appendChild(copyQuick);
       addText(card, "p", "Cliente: " + order.customer_name);
