@@ -1047,35 +1047,30 @@
 
         const messageBox = document.createElement("div");
         messageBox.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px;";
-        const messageSelect = document.createElement("select");
-        messageSelect.style.cssText = "flex:1;min-width:170px;padding:7px 9px;font-size:12px;border:1px solid #eadbd3;border-radius:9px;";
-        const messageTemplates = [
-          ["received", "Pedido recibido", "Hola " + (order.customer_name || "") + "! 💗 Recibimos tu pedido #" + order.id + " en La Casita de la Dulzura. Muchas gracias por elegirnos. En breve te confirmamos los detalles."],
-          ["confirmed", "Pedido confirmado", "Hola " + (order.customer_name || "") + "! 💗 Tu pedido #" + order.id + " quedó confirmado. ¡Muchas gracias por tu compra!"],
-          ["preparing", "En preparación", "Hola " + (order.customer_name || "") + "! 🍰 Te contamos que estamos preparando tu pedido #" + order.id + ". ¡Ya falta menos!"],
-          ["ready", "Listo para retirar / entregar", "Hola " + (order.customer_name || "") + "! 💗 Tu pedido #" + order.id + " ya está listo. " + (String(order.fulfillment || "").toLowerCase() === "delivery" ? "Coordinaremos la entrega." : "Podés pasar a retirarlo en el horario acordado.")],
-          ["delivered", "Pedido entregado", "Hola " + (order.customer_name || "") + "! 💗 Esperamos que disfrutes tu pedido #" + order.id + ". ¡Gracias por comprar en La Casita de la Dulzura!"]
-        ];
-        messageTemplates.forEach((template, index) => {
-          const option = document.createElement("option");
-          option.value = String(index);
-          option.textContent = template[1];
-          messageSelect.appendChild(option);
-        });
-        const prepareMessage = document.createElement("a");
-        prepareMessage.textContent = "💬 Preparar mensaje";
-        prepareMessage.target = "_blank";
-        prepareMessage.rel = "noopener noreferrer";
-        prepareMessage.style.cssText = "display:inline-block;padding:7px 10px;border-radius:18px;background:#e9f8ee;color:#176b36;font-size:12px;font-weight:bold;text-decoration:none;";
-        const updateMessageLink = () => {
-          const selected = messageTemplates[Number(messageSelect.value)] || messageTemplates[0];
-          prepareMessage.href = "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(selected[2]);
+        const statusMessageTemplates = {
+          pending: ["Pedido recibido", "Hola " + (order.customer_name || "") + "! 💗 Recibimos tu pedido #" + order.id + " en La Casita de la Dulzura. Muchas gracias por elegirnos. En breve te confirmamos los detalles."],
+          accepted: ["Pedido confirmado", "Hola " + (order.customer_name || "") + "! 💗 Tu pedido #" + order.id + " quedó confirmado. ¡Muchas gracias por tu compra!"],
+          preparing: ["En preparación", "Hola " + (order.customer_name || "") + "! 🍰 Estamos preparando tu pedido #" + order.id + ". ¡Ya falta menos!"],
+          out_for_delivery: ["Pedido en camino", "Hola " + (order.customer_name || "") + "! 🚚 Tu pedido #" + order.id + " está en camino. ¡Muchas gracias por tu compra!"],
+          ready_for_pickup: [String(order.fulfillment || "").toLowerCase() === "delivery" ? "Listo para entregar" : "Listo para retirar",
+            "Hola " + (order.customer_name || "") + "! 💗 Tu pedido #" + order.id + " ya está listo. " + (String(order.fulfillment || "").toLowerCase() === "delivery" ? "En breve coordinaremos la entrega." : "Podés pasar a retirarlo en el horario acordado.")],
+          delivered: ["Pedido entregado", "Hola " + (order.customer_name || "") + "! 💗 Esperamos que disfrutes tu pedido #" + order.id + ". ¡Gracias por comprar en La Casita de la Dulzura!"]
         };
-        messageSelect.addEventListener("change", updateMessageLink);
-        updateMessageLink();
-        messageBox.appendChild(messageSelect);
-        messageBox.appendChild(prepareMessage);
-        card.appendChild(messageBox);
+        const currentStatusMessage = statusMessageTemplates[order.status || "pending"];
+        if (currentStatusMessage) {
+          const messageLabel = document.createElement("span");
+          messageLabel.textContent = "Mensaje sugerido: " + currentStatusMessage[0];
+          messageLabel.style.cssText = "flex:1;min-width:150px;font-size:12px;color:#76594d;";
+          const prepareMessage = document.createElement("a");
+          prepareMessage.textContent = "💬 Preparar mensaje";
+          prepareMessage.href = "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(currentStatusMessage[1]);
+          prepareMessage.target = "_blank";
+          prepareMessage.rel = "noopener noreferrer";
+          prepareMessage.style.cssText = "display:inline-block;padding:7px 10px;border-radius:18px;background:#e9f8ee;color:#176b36;font-size:12px;font-weight:bold;text-decoration:none;";
+          messageBox.appendChild(messageLabel);
+          messageBox.appendChild(prepareMessage);
+          card.appendChild(messageBox);
+        }
       }
 
       const fulfillment = String(order.fulfillment || "").toLowerCase() === "delivery"
