@@ -415,6 +415,33 @@
     #reportComparison { padding: 12px; border: 1px solid #f0ded5; border-radius: 12px; background: #fffaf7; margin: 10px 0 16px; font-size: 13px; line-height: 1.5; }
     #frequentCustomers { padding: 10px 12px; margin: 10px 0 15px; border: 1px solid #f0ded5; border-radius: 12px; background: #fffaf7; }
     #frequentCustomers p { margin: 6px 0; font-size: 13px; }
+  
+    /* Ajuste general: panel de administración más compacto */
+    .admin-content > .panel { padding:12px; margin-bottom:10px; border-radius:12px; }
+    .admin-content h2 { margin:3px 0 7px; font-size:18px; }
+    .admin-content h3 { margin:5px 0; font-size:14px; }
+    .admin-content p { margin-top:5px; margin-bottom:5px; line-height:1.3; }
+    .admin-content .message { font-size:12px; }
+    .admin-content .stats-grid { gap:7px; margin:10px 0; grid-template-columns:repeat(auto-fit,minmax(115px,1fr)); }
+    .admin-content .stat-card { padding:9px 7px; border-radius:10px; }
+    .admin-content .stat-card strong { margin-top:4px; font-size:19px; }
+    .admin-content .stat-card span { font-size:11px; line-height:1.2; }
+    .admin-content .order { padding:10px; margin:8px 0; border-radius:10px; }
+    .admin-content .order p { margin:3px 0; font-size:12px; line-height:1.3; }
+    .admin-content button:not(.calendar-day):not(.nav-link) { padding:8px 10px; margin-top:6px; border-radius:8px; font-size:12px; }
+    .admin-content input:not([type="checkbox"]):not([type="radio"]),
+    .admin-content select, .admin-content textarea { min-height:34px; padding:7px 9px; margin-top:6px; border-radius:8px; font-size:13px; }
+    .admin-content .actions { gap:6px; flex-wrap:wrap; }
+    .admin-content .actions button { flex:1 1 105px; margin-top:4px; }
+    .admin-content .history-details, .admin-content #reportComparison,
+    .admin-content #frequentCustomers { margin:7px 0; padding:8px 9px; border-radius:9px; font-size:12px; }
+    @media (max-width:560px) {
+      body { padding:10px; }
+      .container { margin:10px auto; }
+      .admin-content > .panel { padding:10px; margin-bottom:8px; }
+      .admin-content .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+
   </style>
 </head>
 
