@@ -53,6 +53,9 @@ export async function onRequestGet({ request, env }) {
         total: result.total,
         deposit: result.deposit,
         created_at: result.created_at,
+        fulfillment: result.fulfillment,
+        coupon_code: result.coupon_code,
+        discount: result.discount,
         has_review: Boolean(result.has_review)
       }
     });
