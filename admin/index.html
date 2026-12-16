@@ -1181,6 +1181,39 @@
         }
       }
 
+      if (order.payment_status === "unpaid" && !order.receipt_url && order.status !== "rejected") {
+        const manualPaymentButton = document.createElement("button");
+        manualPaymentButton.className = "accept";
+        manualPaymentButton.textContent = "Registrar transferencia recibida";
+        manualPaymentButton.addEventListener("click", async () => {
+          const suggestedAmount = Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total || 0);
+          const enteredAmount = prompt("Ingresá el importe que recibiste por transferencia:", String(suggestedAmount));
+          if (enteredAmount === null) return;
+          const amount = Number(String(enteredAmount).trim().replace(",", "."));
+          if (!Number.isInteger(amount) || amount <= 0) {
+            alert("Ingresá un importe válido en pesos, sin centavos.");
+            return;
+          }
+          if (!confirm("¿Confirmás que verificaste en tu cuenta la transferencia de $" + amount + " del pedido #" + order.id + "?")) return;
+          manualPaymentButton.disabled = true;
+          try {
+            const response = await fetch("/api/admin/collections", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ order_id: order.id, amount, payment_date: localBusinessDate() })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "No se pudo registrar la transferencia.");
+            await loadOrders();
+          } catch (error) {
+            alert(error.message || "No se pudo registrar la transferencia.");
+            manualPaymentButton.disabled = false;
+          }
+        });
+        card.appendChild(manualPaymentButton);
+      }
+
       if (order.notes) {
         const notesParts = String(order.notes).split("\n");
         const deliveryReference = notesParts.find(part => part.startsWith("Referencias de entrega: "));
