@@ -9,14 +9,19 @@ export async function onRequestPost({ request, env }) {
     }
 
     const order = await env.DB.prepare(`
-      SELECT tracking_code
+      SELECT tracking_code, customer_phone
       FROM orders
-      WHERE id = ? AND customer_phone = ?
+      WHERE id = ?
       LIMIT 1
-    `).bind(orderId, phone).first();
+    `).bind(orderId).first();
 
-    if (!order) {
-      return Response.json({ error: "No encontramos un pedido con esos datos." }, { status: 404 });
+    const savedPhone = String(order?.customer_phone || "").replace(/\\D/g, "");
+    // Acepta el mismo número con o sin prefijo internacional argentino.
+    const phoneMatches = savedPhone.length >= 10 && phone.length >= 10 &&
+      savedPhone.slice(-10) === phone.slice(-10);
+
+    if (!order || !phoneMatches) {
+      return Response.json({ error: "No encontramos un pedido con esos datos. Revisá el número y el teléfono ingresado al comprar." }, { status: 404 });
     }
 
     return Response.json({ success: true, tracking_code: order.tracking_code });
