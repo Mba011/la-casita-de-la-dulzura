@@ -512,6 +512,11 @@
       .admin-content .stat-card strong { font-size:clamp(14px,4vw,18px); }
     }
 
+      #financeTabs .finance-tab { background:#f4e8df; color:#633f31; border:1px solid #e7d2c4; border-radius:12px; padding:10px 13px; font-weight:600; cursor:pointer; }
+    #financeTabs .finance-tab.active { background:#8b4f3d; color:#fff; border-color:#8b4f3d; }
+    #financeTabs .finance-tab:focus-visible { outline:3px solid #d9a38e; outline-offset:2px; }
+    .finance-view[hidden] { display:none !important; }
+    @media (max-width:560px) { #financeTabs { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); } #financeTabs .finance-tab { width:100%; min-width:0; font-size:13px; padding:10px 6px; } }
   </style>
 </head>
 
@@ -739,71 +744,92 @@
 
       <section class="panel admin-section section-hidden" id="financePanel">
         <h2>Finanzas y caja 💰</h2>
-        <p class="message">Registrá gastos y costos para estimar cuánto queda realmente. Los cobros se agrupan por fecha de creación del pedido hasta contar con una fecha de cobro específica.</p>
-        <h3>Ventas presenciales 🛍️</h3>
-        <p class="message">Registrá las ventas que hacés cuando salís a ofrecer productos. No modifican los pedidos ni requieren manejar stock.</p>
-        <form id="directSaleForm" class="filters-grid">
-          <div><label for="directSaleDescription">¿Qué vendiste?</label><input id="directSaleDescription" maxlength="300" placeholder="Ej.: 2 budines y 1 chocotorta" required></div>
-          <div><label for="directSaleAmount">Total cobrado ($)</label><input id="directSaleAmount" type="number" min="1" max="100000000" step="1" placeholder="Ej.: 8500" required></div>
-          <div><label for="directSalePayment">Forma de pago</label><select id="directSalePayment"><option>Efectivo</option><option>Transferencia</option><option>Otro</option></select></div>
-          <div><label for="directSaleDate">Fecha de venta</label><input id="directSaleDate" type="date" required></div>
-          <div><label for="directSaleNotes">Nota (opcional)</label><input id="directSaleNotes" maxlength="500" placeholder="Ej.: feria, venta en la calle..."></div>
-          <div><button type="submit">Registrar venta</button></div>
-        </form>
-        <p id="directSaleMessage" class="message" aria-live="polite"></p>
-        <div id="directSalesSummary" class="stats-grid"></div>
-        <div id="directSalesList"></div>
-
-        <div id="financeSummary" class="stats-grid"><p class="message">Cargando datos financieros...</p></div>
-        <h3>Registro de cobros reales 💵</h3>
-        <p class="message">Anotá cada seña o pago recibido. Así vas a poder consultar lo cobrado por fecha y el saldo pendiente de cada pedido.</p>
-        <div id="collectionsSummary" class="stats-grid"></div>
-        <div id="collectionsList"><p class="message">Cargando pedidos con saldo...</p></div>
-        <h3>Registrar un gasto</h3>
-        <form id="expenseForm" class="filters-grid">
-          <div><label for="expenseDescription">Concepto</label><input id="expenseDescription" maxlength="120" placeholder="Ej.: compra de harina" required></div>
-          <div><label for="expenseCategory">Categoría</label><select id="expenseCategory"><option>Ingredientes</option><option>Envases</option><option>Mercadería</option><option>Delivery</option><option>Servicios</option><option>Otros</option></select></div>
-          <div><label for="expenseAmount">Importe ($)</label><input id="expenseAmount" type="number" min="1" step="1" required placeholder="Ej.: 5000"></div>
-          <div><label for="expenseDate">Fecha del gasto</label><input id="expenseDate" type="date" required></div>
-          <div><button type="submit">Guardar gasto</button></div>
-        </form>
-        <p id="financeMessage" class="message" aria-live="polite"></p>
-        <h3>Gastos registrados</h3>
-        <div id="expensesList"></div>
-        <h3>Rentabilidad por producto</h3>
-        <p class="message">Completá el costo de elaboración en Productos. La ganancia estimada se calcula sobre pedidos entregados.</p>
-        <div id="profitabilityList"></div>
-
-        <h3 style="margin-top:24px">Registro de pérdidas 🗑️</h3>
-        <p class="message">Anotá productos que se rompieron, vencieron, no se vendieron o se perdieron. El importe se calcula con el costo por unidad.</p>
-        <form id="productLossForm" class="filters-grid">
-          <div><label for="lossProductName">Producto</label><input id="lossProductName" maxlength="120" placeholder="Ej.: Budín de limón" required></div>
-          <div><label for="lossQuantity">Cantidad perdida</label><input id="lossQuantity" type="number" min="0.01" step="0.01" placeholder="Ej.: 2" required></div>
-          <div><label for="lossUnitCost">Costo por unidad ($)</label><input id="lossUnitCost" type="number" min="1" step="1" placeholder="Ej.: 1800" required></div>
-          <div><label for="lossReason">Motivo</label><select id="lossReason"><option>Se rompió</option><option>Venció</option><option>No se vendió</option><option>Error de preparación</option><option>Otro</option></select></div>
-          <div><label for="lossDate">Fecha</label><input id="lossDate" type="date" required></div>
-          <div><label for="lossNotes">Nota (opcional)</label><input id="lossNotes" maxlength="400" placeholder="Detalle adicional"></div>
-          <div><button type="submit">Registrar pérdida</button></div>
-        </form>
-        <p id="lossMessage" class="message" aria-live="polite"></p>
-        <div id="lossSummary" class="stats-grid"></div>
-        <div id="lossesList"></div>
-
-        <h3 style="margin-top:24px">Comparador de precios por local 🏪</h3>
-        <p class="message">Guardá el precio de cada producto en los locales que visites. Para comparar, se usa el último precio registrado de cada local.</p>
-        <form id="supplierPriceForm" class="filters-grid">
-          <div><label for="supplierStoreName">Nombre del local</label><input id="supplierStoreName" maxlength="120" placeholder="Ej.: Distribuidora San Juan" required></div>
-          <div><label for="supplierProductName">Producto</label><input id="supplierProductName" maxlength="120" placeholder="Ej.: Harina 000" required></div>
-          <div><label for="supplierProductPrice">Precio ($)</label><input id="supplierProductPrice" type="number" min="1" step="1" placeholder="Ej.: 1200" required></div>
-          <div><label for="supplierPriceDate">Fecha del precio</label><input id="supplierPriceDate" type="date" required></div>
-          <div><label for="supplierPriceNotes">Presentación / nota (opcional)</label><input id="supplierPriceNotes" maxlength="400" placeholder="Ej.: bolsa de 1 kg"></div>
-          <div><button type="submit">Guardar precio</button></div>
-        </form>
-        <p id="supplierPriceMessage" class="message" aria-live="polite"></p>
-        <h4>Comparación: último precio de cada local</h4>
-        <div id="supplierComparison"></div>
-        <h4>Historial de precios registrados</h4>
-        <div id="supplierPriceHistory"></div>
+        <p class="message">Elegí una categoría para consultar o registrar movimientos sin recorrer toda la página.</p>
+        <div id="financeTabs" role="tablist" aria-label="Categorías de finanzas" style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 20px">
+          <button type="button" class="finance-tab active" data-finance-tab="overview" aria-selected="true">📊 Resumen</button>
+          <button type="button" class="finance-tab" data-finance-tab="direct" aria-selected="false">🛍️ Ventas presenciales</button>
+          <button type="button" class="finance-tab" data-finance-tab="collections" aria-selected="false">💵 Cobros</button>
+          <button type="button" class="finance-tab" data-finance-tab="expenses" aria-selected="false">🧾 Gastos</button>
+          <button type="button" class="finance-tab" data-finance-tab="profit" aria-selected="false">📈 Rentabilidad</button>
+          <button type="button" class="finance-tab" data-finance-tab="losses" aria-selected="false">🗑️ Pérdidas</button>
+          <button type="button" class="finance-tab" data-finance-tab="prices" aria-selected="false">🏪 Comparador</button>
+        </div>
+        <div id="financeView-overview" class="finance-view" data-finance-view="overview">
+          <h3>Resumen financiero</h3>
+          <div id="financeSummary" class="stats-grid"><p class="message">Cargando datos financieros...</p></div>
+        </div>
+        <div id="financeView-direct" class="finance-view" data-finance-view="direct" hidden>
+          <h3>Ventas presenciales 🛍️</h3>
+          <p class="message">Registrá las ventas que hacés cuando salís a ofrecer productos. No modifican los pedidos ni requieren manejar stock.</p>
+          <form id="directSaleForm" class="filters-grid">
+            <div><label for="directSaleDescription">¿Qué vendiste?</label><input id="directSaleDescription" maxlength="300" placeholder="Ej.: 2 budines y 1 chocotorta" required></div>
+            <div><label for="directSaleAmount">Total cobrado ($)</label><input id="directSaleAmount" type="number" min="1" max="100000000" step="1" placeholder="Ej.: 8500" required></div>
+            <div><label for="directSalePayment">Forma de pago</label><select id="directSalePayment"><option>Efectivo</option><option>Transferencia</option><option>Otro</option></select></div>
+            <div><label for="directSaleDate">Fecha de venta</label><input id="directSaleDate" type="date" required></div>
+            <div><label for="directSaleNotes">Nota (opcional)</label><input id="directSaleNotes" maxlength="500" placeholder="Ej.: feria, venta en la calle..."></div>
+            <div><button type="submit">Registrar venta</button></div>
+          </form>
+          <p id="directSaleMessage" class="message" aria-live="polite"></p>
+          <div id="directSalesSummary" class="stats-grid"></div>
+          <div id="directSalesList"></div>
+        </div>
+        <div id="financeView-collections" class="finance-view" data-finance-view="collections" hidden>
+          <h3>Registro de cobros reales 💵</h3>
+          <p class="message">Anotá cada seña o pago recibido. Así vas a poder consultar lo cobrado por fecha y el saldo pendiente de cada pedido.</p>
+          <div id="collectionsSummary" class="stats-grid"></div>
+          <div id="collectionsList"><p class="message">Cargando pedidos con saldo...</p></div>
+        </div>
+        <div id="financeView-expenses" class="finance-view" data-finance-view="expenses" hidden>
+          <h3>Registrar un gasto</h3>
+          <form id="expenseForm" class="filters-grid">
+            <div><label for="expenseDescription">Concepto</label><input id="expenseDescription" maxlength="120" placeholder="Ej.: compra de harina" required></div>
+            <div><label for="expenseCategory">Categoría</label><select id="expenseCategory"><option>Ingredientes</option><option>Envases</option><option>Mercadería</option><option>Delivery</option><option>Servicios</option><option>Otros</option></select></div>
+            <div><label for="expenseAmount">Importe ($)</label><input id="expenseAmount" type="number" min="1" step="1" required placeholder="Ej.: 5000"></div>
+            <div><label for="expenseDate">Fecha del gasto</label><input id="expenseDate" type="date" required></div>
+            <div><button type="submit">Guardar gasto</button></div>
+          </form>
+          <p id="financeMessage" class="message" aria-live="polite"></p>
+          <h3>Gastos registrados</h3>
+          <div id="expensesList"></div>
+        </div>
+        <div id="financeView-profit" class="finance-view" data-finance-view="profit" hidden>
+          <h3>Rentabilidad por producto</h3>
+          <p class="message">Completá el costo de elaboración en Productos. La ganancia estimada se calcula sobre pedidos entregados.</p>
+          <div id="profitabilityList"></div>
+        </div>
+        <div id="financeView-losses" class="finance-view" data-finance-view="losses" hidden>
+          <h3>Registro de pérdidas 🗑️</h3>
+          <p class="message">Anotá productos que se rompieron, vencieron, no se vendieron o se perdieron. El importe se calcula con el costo por unidad.</p>
+          <form id="productLossForm" class="filters-grid">
+            <div><label for="lossProductName">Producto</label><input id="lossProductName" maxlength="120" placeholder="Ej.: Budín de limón" required></div>
+            <div><label for="lossQuantity">Cantidad perdida</label><input id="lossQuantity" type="number" min="0.01" step="0.01" placeholder="Ej.: 2" required></div>
+            <div><label for="lossUnitCost">Costo por unidad ($)</label><input id="lossUnitCost" type="number" min="1" step="1" placeholder="Ej.: 1800" required></div>
+            <div><label for="lossReason">Motivo</label><select id="lossReason"><option>Se rompió</option><option>Venció</option><option>No se vendió</option><option>Error de preparación</option><option>Otro</option></select></div>
+            <div><label for="lossDate">Fecha</label><input id="lossDate" type="date" required></div>
+            <div><label for="lossNotes">Nota (opcional)</label><input id="lossNotes" maxlength="400" placeholder="Detalle adicional"></div>
+            <div><button type="submit">Registrar pérdida</button></div>
+          </form>
+          <p id="lossMessage" class="message" aria-live="polite"></p>
+          <div id="lossSummary" class="stats-grid"></div>
+          <div id="lossesList"></div>
+        </div>
+        <div id="financeView-prices" class="finance-view" data-finance-view="prices" hidden>
+          <h3>Comparador de precios por local 🏪</h3>
+          <p class="message">Guardá el precio de cada producto en los locales que visites. Para comparar, se usa el último precio registrado de cada local.</p>
+          <form id="supplierPriceForm" class="filters-grid">
+            <div><label for="supplierStoreName">Nombre del local</label><input id="supplierStoreName" maxlength="120" placeholder="Ej.: Distribuidora San Juan" required></div>
+            <div><label for="supplierProductName">Producto</label><input id="supplierProductName" maxlength="120" placeholder="Ej.: Harina 000" required></div>
+            <div><label for="supplierProductPrice">Precio ($)</label><input id="supplierProductPrice" type="number" min="1" step="1" placeholder="Ej.: 1200" required></div>
+            <div><label for="supplierPriceDate">Fecha del precio</label><input id="supplierPriceDate" type="date" required></div>
+            <div><label for="supplierPriceNotes">Presentación / nota (opcional)</label><input id="supplierPriceNotes" maxlength="400" placeholder="Ej.: bolsa de 1 kg"></div>
+            <div><button type="submit">Guardar precio</button></div>
+          </form>
+          <p id="supplierPriceMessage" class="message" aria-live="polite"></p>
+          <h4>Comparación: último precio de cada local</h4>
+          <div id="supplierComparison"></div>
+          <h4>Historial de precios registrados</h4>
+          <div id="supplierPriceHistory"></div>
+        </div>
       </section>
 
       <section class="panel admin-section section-hidden" id="salesReportsPanel">
@@ -1026,6 +1052,23 @@
       sidebarShade.classList.toggle("open", open);
       menuToggle.setAttribute("aria-expanded", String(open));
     }
+    function setFinanceTab(tabName) {
+      const validTabs = ["overview", "direct", "collections", "expenses", "profit", "losses", "prices"];
+      const selected = validTabs.includes(tabName) ? tabName : "overview";
+      document.querySelectorAll("[data-finance-view]").forEach(view => {
+        view.hidden = view.dataset.financeView !== selected;
+      });
+      document.querySelectorAll("[data-finance-tab]").forEach(button => {
+        const active = button.dataset.financeTab === selected;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", String(active));
+      });
+    }
+    document.getElementById("financeTabs").addEventListener("click", event => {
+      const button = event.target.closest("[data-finance-tab]");
+      if (button) setFinanceTab(button.dataset.financeTab);
+    });
+
     function showAdminSection(sectionId) {
       if (sectionId === "productsAdminPanel") loadAdminProducts();
       if (sectionId === "couponsAdminPanel") loadCoupons();
