@@ -906,6 +906,7 @@
       if (sectionId === "agendaPanel") renderAgenda();
       if (sectionId === "customersPanel") renderCustomers();
       if (sectionId === "salesReportsPanel") renderSalesReports();
+      if (sectionId === "ordersPanel") { updateFilterDateLimits(); renderFilteredOrders(); }
       document.querySelectorAll(".admin-section").forEach(section => {
         section.classList.toggle("section-hidden", section.id !== sectionId);
       });
@@ -2739,13 +2740,13 @@
         updatePendingOrdersAlert();
         if (!document.getElementById("customersPanel").classList.contains("section-hidden")) renderCustomers();
         if (!document.getElementById("salesReportsPanel").classList.contains("section-hidden")) renderSalesReports();
-        updateFilterDateLimits();
+        if (!document.getElementById("ordersPanel").classList.contains("section-hidden")) updateFilterDateLimits();
         const newCount = Number(ordersMessage.dataset.newOrders || 0);
         ordersMessage.textContent = newCount
           ? "¡Llegaron " + newCount + (newCount === 1 ? " pedido nuevo!" : " pedidos nuevos!") + " · " + allOrders.length + " pedidos en total."
           : (allOrders.length ? "Pedidos encontrados: " + allOrders.length : "Todavía no hay pedidos.");
         ordersMessage.dataset.newOrders = "0";
-        renderFilteredOrders();
+        if (!document.getElementById("ordersPanel").classList.contains("section-hidden")) renderFilteredOrders();
 
         ordersLoadedOnce = true;
       } catch (error) {
