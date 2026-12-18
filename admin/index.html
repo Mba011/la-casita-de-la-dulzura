@@ -2988,15 +2988,25 @@ document.getElementById("enableNotifications")
       document.querySelectorAll(".nav-link[data-section]").forEach((button) => {
         button.addEventListener("click", () => {
           const sectionId = button.dataset.section;
-          document.querySelectorAll(".admin-section").forEach((section) => {
-            section.classList.toggle("section-hidden", section.id !== sectionId);
-          });
-          document.querySelectorAll(".nav-link[data-section]").forEach((item) => {
-            item.classList.toggle("active", item === button);
-          });
-          setOpen(false);
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          // Reutilizar el controlador original: además de mostrar la sección,
+          // carga productos, cupones, finanzas, agenda y calendario.
+          if (typeof window.showAdminSection === "function") {
+            window.showAdminSection(sectionId);
+          } else {
+            document.querySelectorAll(".admin-section").forEach((section) => {
+              section.classList.toggle("section-hidden", section.id !== sectionId);
+            });
+            document.querySelectorAll(".nav-link[data-section]").forEach((item) => {
+              item.classList.toggle("active", item === button);
+            });
+            setOpen(false);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
           if (sectionId === "statsPanel") loadBackupStats();
+          if (["ordersPanel", "customersPanel", "reportsPanel"].includes(sectionId) &&
+              typeof window.loadOrders === "function") {
+            window.loadOrders();
+          }
         });
       });
       fetch("/api/session", { credentials: "same-origin", cache: "no-store" })
