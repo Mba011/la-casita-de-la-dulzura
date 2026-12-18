@@ -94,7 +94,7 @@ export async function onRequestGet({ env }) {
         delivered_orders: orders?.delivered_orders || 0,
         rejected_orders: orders?.rejected_orders || 0,
         delivered_sales: (orders?.delivered_sales || 0) + (directSales?.total || 0),
-        confirmed_payments: orders?.confirmed_payments || 0,
+        confirmed_payments: (orders?.confirmed_payments || 0) + (directSales?.total || 0),
         sales_today: (orders?.sales_today || 0) + (directSales?.today || 0),
         direct_sales_today: directSales?.count_today || 0,
         direct_sales_total: directSales?.total || 0,
