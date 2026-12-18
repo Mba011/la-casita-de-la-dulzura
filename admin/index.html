@@ -2229,12 +2229,15 @@
       const directRevenue = inPeriodDirectSales.reduce((sum,sale) => sum + Number(sale.amount || 0),0);
       const delivered = [];
       let revenue = directRevenue;
+      let webRevenue = 0;
       let count = 0;
       ordersWithDates.forEach(entry => {
         if ((entry.order.status || "pending") !== "delivered" ||
             !entry.validDate || entry.date < start || entry.date > now) return;
         delivered.push(entry.order);
-        revenue += Number(entry.order.total || 0);
+        const orderRevenue = Number(entry.order.total || 0);
+        revenue += orderRevenue;
+        webRevenue += orderRevenue;
         count++;
       });
       const summary = document.getElementById("reportSummary");
@@ -2244,7 +2247,7 @@
         ["Ingresos totales", money(revenue)],
         ["Ventas presenciales", money(directRevenue)],
         ["Pedidos web entregados", count],
-        ["Promedio por pedido", money(count ? revenue / count : 0)]
+        ["Promedio por pedido web", money(count ? webRevenue / count : 0)]
       ].forEach(([label, value]) => {
         const card = document.createElement("div");
         card.className = "stat-card";
