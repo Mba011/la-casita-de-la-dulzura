@@ -717,6 +717,25 @@
   </main>
 
   <script>
+    // Conserva la posición del panel cuando Android vuelve del selector de archivos.
+    const PRODUCT_IMAGE_SCROLL_KEY = "lcd_product_image_scroll_y";
+    const savedProductImageScroll = sessionStorage.getItem(PRODUCT_IMAGE_SCROLL_KEY);
+    if (savedProductImageScroll !== null) {
+      sessionStorage.removeItem(PRODUCT_IMAGE_SCROLL_KEY);
+      requestAnimationFrame(() => window.scrollTo(0, Math.max(0, Number(savedProductImageScroll) || 0)));
+    }
+    function preserveProductImageScroll(input) {
+      input.addEventListener("click", () => {
+        sessionStorage.setItem(PRODUCT_IMAGE_SCROLL_KEY, String(window.scrollY));
+      });
+      input.addEventListener("change", () => {
+        const saved = sessionStorage.getItem(PRODUCT_IMAGE_SCROLL_KEY);
+        if (saved === null) return;
+        sessionStorage.removeItem(PRODUCT_IMAGE_SCROLL_KEY);
+        requestAnimationFrame(() => window.scrollTo(0, Math.max(0, Number(saved) || 0)));
+      });
+    }
+
     const loginPanel = document.getElementById("loginPanel");
     const dashboard = document.getElementById("dashboard");
     const loginForm = document.getElementById("loginForm");
@@ -1371,6 +1390,7 @@
       return result.url;
     }
 
+    preserveProductImageScroll(document.getElementById("newProductImageFile"));
     document.getElementById("newProductImageFile").addEventListener("change", async event => {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -1418,6 +1438,7 @@
         const imageFile = document.createElement("input");
         imageFile.type = "file"; imageFile.accept = "image/jpeg,image/png,image/webp";
         imageFile.setAttribute("aria-label", "Subir foto desde el dispositivo");
+        preserveProductImageScroll(imageFile);
         imageFile.addEventListener("change", async () => {
           const file = imageFile.files?.[0];
           if (!file) return;
