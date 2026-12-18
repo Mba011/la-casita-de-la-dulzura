@@ -6,29 +6,24 @@ function fromBase64Url(value) {
 }
 
 export async function onRequest(context) {
+  const { request, env } = context;
   try {
-    const { request, env } = context;
-
     const cookie = request.headers.get("Cookie") || "";
-    const match = cookie.match(/(?:^|;\s*)admin_session=([^;]+)/);
+    const match = cookie.match(/(?:^|;\\s*)admin_session=([^;]+)/);
 
-    if (!match || !env.SESSION_SECRET) {
-      return Response.json(
-        { error: "No autorizado" },
-        { status: 401 }
-      );
+    if (!match) {
+      return Response.json({ error: "El panel no recibió la cookie de sesión.", code: "missing_cookie" }, { status: 401 });
+    }
+    if (!env.SESSION_SECRET) {
+      return Response.json({ error: "Falta configurar SESSION_SECRET en Cloudflare.", code: "missing_secret" }, { status: 401 });
     }
 
     const parts = match[1].split(".");
     if (parts.length !== 2) {
-      return Response.json(
-        { error: "No autorizado" },
-        { status: 401 }
-      );
+      return Response.json({ error: "La cookie de sesión tiene un formato inválido.", code: "invalid_format" }, { status: 401 });
     }
 
     const [payload, signature] = parts;
-
     const key = await crypto.subtle.importKey(
       "raw",
       new TextEncoder().encode(env.SESSION_SECRET),
@@ -45,10 +40,7 @@ export async function onRequest(context) {
     );
 
     if (!valid) {
-      return Response.json(
-        { error: "No autorizado" },
-        { status: 401 }
-      );
+      return Response.json({ error: "La firma de la sesión no coincide con SESSION_SECRET.", code: "invalid_signature" }, { status: 401 });
     }
 
     const data = JSON.parse(
@@ -56,18 +48,12 @@ export async function onRequest(context) {
     );
 
     if (!Number.isFinite(data.exp) || data.exp <= Date.now() / 1000) {
-      return Response.json(
-        { error: "Sesión vencida" },
-        { status: 401 }
-      );
+      return Response.json({ error: "La sesión está vencida.", code: "expired" }, { status: 401 });
     }
-
-    return await context.next();
-
   } catch {
-    return Response.json(
-      { error: "No autorizado" },
-      { status: 401 }
-    );
+    return Response.json({ error: "No se pudo validar la cookie de sesión.", code: "validation_error" }, { status: 401 });
   }
+
+  // Mantener los errores de la API separados de los errores de autenticación.
+  return await context.next();
 }
