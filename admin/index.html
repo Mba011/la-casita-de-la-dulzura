@@ -2300,19 +2300,21 @@
       });
 
       const phoneQuery = query.replace(/\D/g, "");
-      const matches = Array.from(customers.values())
-        .filter(customer =>
-          customer.searchName.includes(query) ||
-          (phoneQuery.length > 0 && customer.phone.includes(phoneQuery))
-        )
-        .sort((a, b) => String(b.latestOrder.created_at || "").localeCompare(String(a.latestOrder.created_at || "")));
+      const matches = [];
+      const frequentCandidates = [];
+      for (const customer of customers.values()) {
+        if (customer.searchName.includes(query) ||
+            (phoneQuery.length > 0 && customer.phone.includes(phoneQuery))) {
+          matches.push(customer);
+        }
+        if (customer.deliveredOrders > 0) frequentCandidates.push(customer);
+      }
+      matches.sort((a, b) => String(b.latestOrder.created_at || "").localeCompare(String(a.latestOrder.created_at || "")));
+      frequentCandidates.sort((a, b) => b.deliveredOrders - a.deliveredOrders || b.deliveredSpend - a.deliveredSpend);
+      const frequent = frequentCandidates.slice(0, 5);
 
       const frequentBox = document.getElementById("frequentCustomers");
       frequentBox.replaceChildren();
-      const frequent = Array.from(customers.values())
-        .filter(customer => customer.deliveredOrders > 0)
-        .sort((a, b) => b.deliveredOrders - a.deliveredOrders || b.deliveredSpend - a.deliveredSpend)
-        .slice(0, 5);
       if (frequent.length) {
         frequent.forEach((customer, index) => {
           const line = document.createElement("p");
