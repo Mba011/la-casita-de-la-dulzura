@@ -1,5 +1,23 @@
 export async function onRequestGet({ env }) {
   try {
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS direct_sales (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      description TEXT NOT NULL,
+      amount INTEGER NOT NULL,
+      payment_method TEXT NOT NULL DEFAULT 'Efectivo',
+      sale_date TEXT NOT NULL,
+      notes TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`).run();
+    const directSales = await env.DB.prepare(`
+      SELECT
+        COALESCE(SUM(CASE WHEN sale_date = date('now','-3 hours') THEN amount ELSE 0 END),0) AS today,
+        COALESCE(SUM(CASE WHEN sale_date >= date('now','-3 hours','-' || ((CAST(strftime('%w',date('now','-3 hours')) AS INTEGER)+6)%7) || ' days') THEN amount ELSE 0 END),0) AS week,
+        COALESCE(SUM(CASE WHEN sale_date >= date('now','-3 hours','start of month') THEN amount ELSE 0 END),0) AS month,
+        COALESCE(SUM(amount),0) AS total,
+        SUM(CASE WHEN sale_date = date('now','-3 hours') THEN 1 ELSE 0 END) AS count_today
+      FROM direct_sales
+    `).first();
     const orders = await env.DB.prepare(`
       SELECT
         COUNT(*) AS total_orders,
@@ -75,13 +93,15 @@ export async function onRequestGet({ env }) {
         accepted_orders: orders?.accepted_orders || 0,
         delivered_orders: orders?.delivered_orders || 0,
         rejected_orders: orders?.rejected_orders || 0,
-        delivered_sales: orders?.delivered_sales || 0,
+        delivered_sales: (orders?.delivered_sales || 0) + (directSales?.total || 0),
         confirmed_payments: orders?.confirmed_payments || 0,
-        sales_today: orders?.sales_today || 0,
+        sales_today: (orders?.sales_today || 0) + (directSales?.today || 0),
+        direct_sales_today: directSales?.count_today || 0,
+        direct_sales_total: directSales?.total || 0,
         orders_today: orders?.orders_today || 0,
-        sales_week: orders?.sales_week || 0,
+        sales_week: (orders?.sales_week || 0) + (directSales?.week || 0),
         orders_week: orders?.orders_week || 0,
-        sales_month: orders?.sales_month || 0,
+        sales_month: (orders?.sales_month || 0) + (directSales?.month || 0),
         orders_month: orders?.orders_month || 0,
         top_products: topProducts,
         review_count: reviews?.review_count || 0,
