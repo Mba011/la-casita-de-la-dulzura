@@ -1238,6 +1238,36 @@
 
 
 
+    async function addInternalNoteControl(parent, entityType, entityId) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "📝 Nota interna";
+      button.style.cssText = "width:auto;background:#70594d;margin:5px 5px 5px 0";
+      const display = document.createElement("p");
+      display.style.cssText = "font-size:12px;color:#70594d;white-space:pre-wrap;margin:4px 0";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          const getResponse = await fetch("/api/admin/internal-notes", {credentials:"same-origin",cache:"no-store"});
+          const getData = await getResponse.json();
+          if (!getResponse.ok) throw new Error(getData.error || "No se pudieron cargar las notas.");
+          const existing = (getData.notes || []).find(item => item.entity_type === entityType && Number(item.entity_id) === Number(entityId));
+          const note = prompt("Nota interna (solo visible en administración). Dejá vacío para borrarla:", existing ? existing.note : "");
+          if (note === null) return;
+          const response = await fetch("/api/admin/internal-notes", {
+            method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({entity_type:entityType,entity_id:entityId,note})
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "No se pudo guardar la nota.");
+          display.textContent = note.trim() ? "Nota interna: " + note.trim() : "";
+          button.textContent = note.trim() ? "📝 Editar nota interna" : "📝 Nota interna";
+        } catch(error) { alert(error.message); }
+        finally { button.disabled = false; }
+      });
+      parent.append(button, display);
+    }
+
     function addText(parent, tag, content) {
       const element = document.createElement(tag);
       element.textContent = content;
@@ -1610,6 +1640,8 @@
         note.style.color = "#8a7770";
         card.appendChild(note);
       }
+
+      addInternalNoteControl(card, "order", order.id);
 
       const deleteButton = document.createElement("button");
       deleteButton.className = "reject";
@@ -2141,6 +2173,7 @@
                 await loadFinance();
               } catch (error) { alert(error.message); remove.disabled = false; }
             });
+            addInternalNoteControl(row, "expense", expense.id);
             row.append(detail, remove); expensesList.appendChild(row);
           });
         }
@@ -2391,6 +2424,7 @@
               await loadDirectSales();
             } catch(error) { alert(error.message); remove.disabled=false; }
           });
+          addInternalNoteControl(row, "sale", sale.id);
           row.append(title,detail,remove); list.appendChild(row);
         });
       } catch(error) { summary.textContent=error.message; list.textContent="No se pudieron mostrar las ventas presenciales."; }
