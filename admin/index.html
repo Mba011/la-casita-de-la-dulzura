@@ -2133,12 +2133,16 @@
         const date = new Date(raw.replace(" ", "T") + (raw.includes("Z") ? "" : "Z"));
         return { order, date, validDate: !Number.isNaN(date.getTime()) };
       });
-      const delivered = ordersWithDates
-        .filter(entry => (entry.order.status || "pending") === "delivered" &&
-          entry.validDate && entry.date >= start && entry.date <= now)
-        .map(entry => entry.order);
-      const revenue = delivered.reduce((sum, order) => sum + Number(order.total || 0), 0);
-      const count = delivered.length;
+      const delivered = [];
+      let revenue = 0;
+      let count = 0;
+      ordersWithDates.forEach(entry => {
+        if ((entry.order.status || "pending") !== "delivered" ||
+            !entry.validDate || entry.date < start || entry.date > now) return;
+        delivered.push(entry.order);
+        revenue += Number(entry.order.total || 0);
+        count++;
+      });
       const summary = document.getElementById("reportSummary");
       summary.replaceChildren();
 
@@ -2183,14 +2187,17 @@
           ? new Date(start.getFullYear(), start.getMonth() - 1, 1)
           : new Date(start.getTime() - duration * 24 * 60 * 60 * 1000);
         const previousEnd = new Date(start.getTime() - 1);
-        const previous = ordersWithDates
-          .filter(entry => (entry.order.status || "pending") === "delivered" &&
-            entry.validDate && entry.date >= previousStart && entry.date <= previousEnd)
-          .map(entry => entry.order);
-        const previousRevenue = previous.reduce((sum, order) => sum + Number(order.total || 0), 0);
+        let previousRevenue = 0;
+        let previousCount = 0;
+        ordersWithDates.forEach(entry => {
+          if ((entry.order.status || "pending") !== "delivered" ||
+              !entry.validDate || entry.date < previousStart || entry.date > previousEnd) return;
+          previousRevenue += Number(entry.order.total || 0);
+          previousCount++;
+        });
         const delta = revenue - previousRevenue;
         const percent = previousRevenue > 0 ? (delta / previousRevenue) * 100 : null;
-        comparisonBox.textContent = "Período anterior: " + money(previousRevenue) + " en " + previous.length + " pedidos entregados. " +
+        comparisonBox.textContent = "Período anterior: " + money(previousRevenue) + " en " + previousCount + " pedidos entregados. " +
           (percent === null
             ? (revenue > 0 ? "Este período tuvo ventas y el anterior no registró ventas." : "Todavía no hay ventas para comparar.")
             : (delta >= 0 ? "Subiste " : "Bajaste ") + Math.abs(percent).toFixed(1).replace(".", ",") + "% (" + money(Math.abs(delta)) + ") respecto del período anterior.");
