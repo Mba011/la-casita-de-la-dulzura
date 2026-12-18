@@ -773,6 +773,37 @@
         <h3>Rentabilidad por producto</h3>
         <p class="message">Completá el costo de elaboración en Productos. La ganancia estimada se calcula sobre pedidos entregados.</p>
         <div id="profitabilityList"></div>
+
+        <h3 style="margin-top:24px">Registro de pérdidas 🗑️</h3>
+        <p class="message">Anotá productos que se rompieron, vencieron, no se vendieron o se perdieron. El importe se calcula con el costo por unidad.</p>
+        <form id="productLossForm" class="filters-grid">
+          <div><label for="lossProductName">Producto</label><input id="lossProductName" maxlength="120" placeholder="Ej.: Budín de limón" required></div>
+          <div><label for="lossQuantity">Cantidad perdida</label><input id="lossQuantity" type="number" min="0.01" step="0.01" placeholder="Ej.: 2" required></div>
+          <div><label for="lossUnitCost">Costo por unidad ($)</label><input id="lossUnitCost" type="number" min="1" step="1" placeholder="Ej.: 1800" required></div>
+          <div><label for="lossReason">Motivo</label><select id="lossReason"><option>Se rompió</option><option>Venció</option><option>No se vendió</option><option>Error de preparación</option><option>Otro</option></select></div>
+          <div><label for="lossDate">Fecha</label><input id="lossDate" type="date" required></div>
+          <div><label for="lossNotes">Nota (opcional)</label><input id="lossNotes" maxlength="400" placeholder="Detalle adicional"></div>
+          <div><button type="submit">Registrar pérdida</button></div>
+        </form>
+        <p id="lossMessage" class="message" aria-live="polite"></p>
+        <div id="lossSummary" class="stats-grid"></div>
+        <div id="lossesList"></div>
+
+        <h3 style="margin-top:24px">Comparador de precios por local 🏪</h3>
+        <p class="message">Guardá el precio de cada producto en los locales que visites. Para comparar, se usa el último precio registrado de cada local.</p>
+        <form id="supplierPriceForm" class="filters-grid">
+          <div><label for="supplierStoreName">Nombre del local</label><input id="supplierStoreName" maxlength="120" placeholder="Ej.: Distribuidora San Juan" required></div>
+          <div><label for="supplierProductName">Producto</label><input id="supplierProductName" maxlength="120" placeholder="Ej.: Harina 000" required></div>
+          <div><label for="supplierProductPrice">Precio ($)</label><input id="supplierProductPrice" type="number" min="1" step="1" placeholder="Ej.: 1200" required></div>
+          <div><label for="supplierPriceDate">Fecha del precio</label><input id="supplierPriceDate" type="date" required></div>
+          <div><label for="supplierPriceNotes">Presentación / nota (opcional)</label><input id="supplierPriceNotes" maxlength="400" placeholder="Ej.: bolsa de 1 kg"></div>
+          <div><button type="submit">Guardar precio</button></div>
+        </form>
+        <p id="supplierPriceMessage" class="message" aria-live="polite"></p>
+        <h4>Comparación: último precio de cada local</h4>
+        <div id="supplierComparison"></div>
+        <h4>Historial de precios registrados</h4>
+        <div id="supplierPriceHistory"></div>
       </section>
 
       <section class="panel admin-section section-hidden" id="salesReportsPanel">
@@ -998,7 +1029,7 @@
     function showAdminSection(sectionId) {
       if (sectionId === "productsAdminPanel") loadAdminProducts();
       if (sectionId === "couponsAdminPanel") loadCoupons();
-      if (sectionId === "financePanel") { lastFinanceOrderRefresh = Date.now(); loadFinance(); loadDirectSales(); }
+      if (sectionId === "financePanel") { lastFinanceOrderRefresh = Date.now(); loadFinance(); loadDirectSales(); loadOperations(); }
       if (sectionId === "calendarPanel") renderCalendar();
       if (sectionId === "agendaPanel") renderAgenda();
       if (sectionId === "productionPlanPanel") renderProductionPlan();
@@ -1018,7 +1049,7 @@
     window.__lcdShowAdminSection = showAdminSection;
     // Los eventos del menú se registran en el script independiente de respaldo.
     document.getElementById("sidebarRefresh").addEventListener("click", () => {
-      loadOrders(); loadStats(); loadAdminProducts(); loadCoupons(); loadFinance(); setMenuOpen(false);
+      loadOrders(); loadStats(); loadAdminProducts(); loadCoupons(); loadFinance(); loadOperations(); setMenuOpen(false);
     });
     document.getElementById("logoutButton").addEventListener("click", async () => {
       const button = document.getElementById("logoutButton");
@@ -1978,6 +2009,158 @@
         }
       }
     }
+
+    async function loadOperations() {
+      const lossesList = document.getElementById("lossesList");
+      const priceHistory = document.getElementById("supplierPriceHistory");
+      const comparison = document.getElementById("supplierComparison");
+      const summary = document.getElementById("lossSummary");
+      if (!lossesList || !priceHistory || !comparison || !summary) return;
+      try {
+        const response = await fetch("/api/admin/operations", { credentials: "same-origin", cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "No se pudieron cargar estos registros.");
+        const losses = Array.isArray(data.losses) ? data.losses : [];
+        const prices = Array.isArray(data.prices) ? data.prices : [];
+        const today = localBusinessDate();
+        const lossTotal = losses.reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.unit_cost || 0), 0);
+        const lossToday = losses.filter(item => item.loss_date === today).reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.unit_cost || 0), 0);
+        summary.replaceChildren();
+        [["Pérdidas registradas", money(lossTotal)], ["Pérdidas de hoy", money(lossToday)], ["Registros", String(losses.length)]].forEach(([label, value]) => {
+          const card = document.createElement("div"); card.className = "stat-card";
+          const title = document.createElement("span"); title.textContent = label;
+          const amount = document.createElement("strong"); amount.textContent = value;
+          card.append(title, amount); summary.appendChild(card);
+        });
+        lossesList.replaceChildren();
+        if (!losses.length) {
+          lossesList.textContent = "Todavía no registraste pérdidas.";
+        } else {
+          losses.forEach(item => {
+            const row = document.createElement("article"); row.className = "order"; row.style.margin = "8px 0";
+            const title = document.createElement("strong");
+            title.textContent = item.loss_date + " · " + item.product_name + " · " + money(Number(item.quantity) * Number(item.unit_cost));
+            const detail = document.createElement("p");
+            detail.textContent = "Cantidad: " + item.quantity + " · Costo unitario: " + money(item.unit_cost) + " · Motivo: " + item.reason + (item.notes ? " · " + item.notes : "");
+            const remove = document.createElement("button"); remove.type = "button"; remove.className = "reject"; remove.textContent = "Eliminar";
+            remove.addEventListener("click", async () => {
+              if (!confirm("¿Eliminar este registro de pérdida?")) return;
+              remove.disabled = true;
+              try {
+                const deletion = await fetch("/api/admin/operations", { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "loss", id: item.id }) });
+                const result = await deletion.json(); if (!deletion.ok) throw new Error(result.error || "No se pudo eliminar.");
+                await loadOperations();
+              } catch (error) { alert(error.message); remove.disabled = false; }
+            });
+            row.append(title, detail, remove); lossesList.appendChild(row);
+          });
+        }
+
+        const latestByProduct = new Map();
+        prices.forEach(item => {
+          const productKey = String(item.product_name || "").trim().toLocaleLowerCase("es-AR");
+          const storeKey = String(item.store_name || "").trim().toLocaleLowerCase("es-AR");
+          if (!productKey || !storeKey) return;
+          if (!latestByProduct.has(productKey)) latestByProduct.set(productKey, new Map());
+          const stores = latestByProduct.get(productKey);
+          const current = stores.get(storeKey);
+          if (!current || String(item.price_date).localeCompare(String(current.price_date)) > 0 ||
+              (item.price_date === current.price_date && Number(item.id) > Number(current.id))) stores.set(storeKey, item);
+        });
+        comparison.replaceChildren();
+        if (!latestByProduct.size) {
+          comparison.textContent = "Agregá precios de un mismo producto en distintos locales para ver la comparación.";
+        } else {
+          [...latestByProduct.entries()].sort((a,b) => a[0].localeCompare(b[0], "es")).forEach(([, stores]) => {
+            const entries = [...stores.values()].sort((a,b) => Number(a.price) - Number(b.price));
+            const group = document.createElement("article"); group.className = "order"; group.style.margin = "8px 0";
+            const title = document.createElement("strong"); title.textContent = entries[0].product_name;
+            group.appendChild(title);
+            const cheapest = entries[0];
+            entries.forEach((item, index) => {
+              const line = document.createElement("p"); line.style.cssText = "margin:6px 0;font-size:13px";
+              line.textContent = item.store_name + " · " + money(item.price) + " · " + item.price_date + (index === 0 ? " · MÁS BARATO" : " · " + money(Number(item.price) - Number(cheapest.price)) + " más caro");
+              group.appendChild(line);
+            });
+            if (entries.length > 1) {
+              const saving = document.createElement("p"); saving.style.cssText = "margin:5px 0 0;font-weight:bold;color:#28734d";
+              saving.textContent = "Diferencia entre el más barato y el más caro: " + money(Number(entries[entries.length - 1].price) - Number(cheapest.price));
+              group.appendChild(saving);
+            } else {
+              const note = document.createElement("p"); note.className = "message"; note.textContent = "Agregá el mismo producto en otro local para comparar.";
+              group.appendChild(note);
+            }
+            comparison.appendChild(group);
+          });
+        }
+
+        priceHistory.replaceChildren();
+        if (!prices.length) {
+          priceHistory.textContent = "Todavía no registraste precios de locales.";
+        } else {
+          prices.forEach(item => {
+            const row = document.createElement("article"); row.className = "order"; row.style.margin = "7px 0";
+            const detail = document.createElement("p");
+            detail.textContent = item.price_date + " · " + item.product_name + " · " + item.store_name + " · " + money(item.price) + (item.notes ? " · " + item.notes : "");
+            const remove = document.createElement("button"); remove.type = "button"; remove.className = "reject"; remove.textContent = "Eliminar";
+            remove.addEventListener("click", async () => {
+              if (!confirm("¿Eliminar este precio del historial?")) return;
+              remove.disabled = true;
+              try {
+                const deletion = await fetch("/api/admin/operations", { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "price", id: item.id }) });
+                const result = await deletion.json(); if (!deletion.ok) throw new Error(result.error || "No se pudo eliminar.");
+                await loadOperations();
+              } catch (error) { alert(error.message); remove.disabled = false; }
+            });
+            row.append(detail, remove); priceHistory.appendChild(row);
+          });
+        }
+      } catch (error) {
+        const message = error.message || "No se pudieron cargar los registros.";
+        lossesList.textContent = message;
+        comparison.textContent = message;
+        priceHistory.textContent = message;
+      }
+    }
+
+    document.getElementById("lossDate").value = localBusinessDate();
+    document.getElementById("supplierPriceDate").value = localBusinessDate();
+    document.getElementById("productLossForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = event.target.querySelector('button[type="submit"]');
+      const message = document.getElementById("lossMessage");
+      button.disabled = true; message.textContent = "Guardando pérdida...";
+      try {
+        const response = await fetch("/api/admin/operations", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+          type: "loss", product_name: document.getElementById("lossProductName").value,
+          quantity: document.getElementById("lossQuantity").value, unit_cost: document.getElementById("lossUnitCost").value,
+          reason: document.getElementById("lossReason").value, date: document.getElementById("lossDate").value,
+          notes: document.getElementById("lossNotes").value
+        })});
+        const result = await response.json(); if (!response.ok) throw new Error(result.error || "No se pudo guardar la pérdida.");
+        event.target.reset(); document.getElementById("lossDate").value = localBusinessDate();
+        await loadOperations(); message.textContent = "Pérdida registrada correctamente.";
+      } catch (error) { message.textContent = error.message; }
+      finally { button.disabled = false; }
+    });
+
+    document.getElementById("supplierPriceForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = event.target.querySelector('button[type="submit"]');
+      const message = document.getElementById("supplierPriceMessage");
+      button.disabled = true; message.textContent = "Guardando precio...";
+      try {
+        const response = await fetch("/api/admin/operations", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+          type: "price", store_name: document.getElementById("supplierStoreName").value,
+          product_name: document.getElementById("supplierProductName").value, price: document.getElementById("supplierProductPrice").value,
+          date: document.getElementById("supplierPriceDate").value, notes: document.getElementById("supplierPriceNotes").value
+        })});
+        const result = await response.json(); if (!response.ok) throw new Error(result.error || "No se pudo guardar el precio.");
+        event.target.reset(); document.getElementById("supplierPriceDate").value = localBusinessDate();
+        await loadOperations(); message.textContent = "Precio guardado. Comparación actualizada.";
+      } catch (error) { message.textContent = error.message; }
+      finally { button.disabled = false; }
+    });
 
     async function loadDirectSales() {
       const summary = document.getElementById("directSalesSummary");
