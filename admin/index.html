@@ -525,8 +525,10 @@
             message.textContent = "Acceso confirmado. Abriendo el panel...";
             window.location.reload();
           } catch (error) {
-            message.textContent = error.message || "No se pudo iniciar sesión.";
+            const detail = error.message || "No se pudo iniciar sesión.";
+            message.textContent = detail;
             button.disabled = false;
+            window.alert("No se pudo iniciar sesión:\n\n" + detail);
           }
         });
       })();
