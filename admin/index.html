@@ -825,6 +825,9 @@
     let calendarSelectedDate = localDateKey(new Date());
     let knownOrderIds = null;
     let ordersLoadInFlight = false;
+    let adminProductsCache = null;
+    let adminProductsCacheAt = 0;
+    let adminProductsRequest = null;
     let ordersLoadedOnce = false;
     let orderSoundEnabled = false;
     let orderPollStarted = false;
@@ -1493,17 +1496,36 @@
       } catch (error) { message.textContent = error.message; }
     });
 
+    async function fetchAdminProducts() {
+      if (adminProductsCache && Date.now() - adminProductsCacheAt < 15000) return adminProductsCache;
+      if (adminProductsRequest) return adminProductsRequest;
+      adminProductsRequest = (async () => {
+        const response = await fetch("/api/admin/products", { credentials: "same-origin" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "No se pudieron cargar los productos.");
+        adminProductsCache = Array.isArray(result.products) ? result.products : [];
+        adminProductsCacheAt = Date.now();
+        return adminProductsCache;
+      })();
+      try {
+        return await adminProductsRequest;
+      } finally {
+        adminProductsRequest = null;
+      }
+    }
+    function invalidateAdminProductsCache() {
+      adminProductsCache = null;
+      adminProductsCacheAt = 0;
+    }
     async function loadAdminProducts() {
       const message = document.getElementById("productsAdminMessage");
       const list = document.getElementById("adminProductsList");
       message.textContent = "Cargando productos...";
       list.replaceChildren();
       try {
-        const response = await fetch("/api/admin/products", { credentials: "same-origin" });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "No se pudieron cargar los productos.");
-        renderAdminProducts(result.products || []);
-        message.textContent = "Productos: " + (result.products || []).length;
+        const products = await fetchAdminProducts();
+        renderAdminProducts(products);
+        message.textContent = "Productos: " + products.length;
       } catch (error) { message.textContent = error.message; }
     }
     window.__lcdLoadAdminProducts = loadAdminProducts;
@@ -1566,6 +1588,7 @@
             });
             const result = await response.json();
             if (!response.ok) throw new Error(result.error || "No se pudo guardar.");
+            invalidateAdminProductsCache();
             await loadAdminProducts();
             alert("Producto actualizado. La tienda ya puede mostrar los cambios.");
           } catch (error) { alert(error.message); save.disabled = false; }
@@ -1583,6 +1606,7 @@
             });
             const result = await response.json();
             if (!response.ok) throw new Error(result.error || "No se pudo eliminar.");
+            invalidateAdminProductsCache();
             await loadAdminProducts();
           } catch (error) { alert(error.message); remove.disabled = false; }
         });
@@ -1611,6 +1635,7 @@
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "No se pudo agregar el producto.");
         event.target.reset();
+        invalidateAdminProductsCache();
         await loadAdminProducts();
         message.textContent = "¡Producto agregado correctamente!";
       } catch (error) { message.textContent = error.message; }
@@ -1727,21 +1752,18 @@
       if (!summary || !expensesList || !profitabilityList) return;
       summary.replaceChildren();
       try {
-        const [expenseResponse, productResponse, collectionsResponse] = await Promise.all([
+        const [expenseResponse, collectionsResponse, products] = await Promise.all([
           fetch("/api/admin/finance", { credentials: "same-origin" }),
-          fetch("/api/admin/products", { credentials: "same-origin" }),
-          fetch("/api/admin/collections", { credentials: "same-origin" })
+          fetch("/api/admin/collections", { credentials: "same-origin" }),
+          fetchAdminProducts()
         ]);
         const expenseData = await expenseResponse.json();
-        const productData = await productResponse.json();
         const collectionsData = await collectionsResponse.json();
         if (!expenseResponse.ok) throw new Error(expenseData.error || "No se pudieron cargar los gastos.");
-        if (!productResponse.ok) throw new Error(productData.error || "No se pudieron cargar los costos.");
         if (!collectionsResponse.ok) throw new Error(collectionsData.error || "No se pudieron cargar los cobros.");
         const expenses = expenseData.expenses || [];
         const payments = collectionsData.payments || [];
         renderCollections(payments);
-        const products = productData.products || [];
         const today = localBusinessDate();
         const todayExpenses = expenses.filter(item => item.expense_date === today);
         const todayOrders = allOrders.filter(order => String(order.created_at || "").slice(0,10) === today);
