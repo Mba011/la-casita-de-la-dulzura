@@ -2610,9 +2610,12 @@
     });
 
     document.getElementById("exportSalesButton").addEventListener("click", () => {
-      const delivered = allOrders.filter(order => (order.status || "pending") === "delivered");
-      if (!delivered.length) { alert("Todavía no hay ventas entregadas para descargar."); return; }
-      const rows = delivered.map(order => [order.id,order.created_at,order.customer_name,order.customer_phone,order.fulfillment,order.total,order.discount,order.coupon_code,order.payment_status]);
+      const rows = [];
+      allOrders.forEach(order => {
+        if ((order.status || "pending") !== "delivered") return;
+        rows.push([order.id,order.created_at,order.customer_name,order.customer_phone,order.fulfillment,order.total,order.discount,order.coupon_code,order.payment_status]);
+      });
+      if (!rows.length) { alert("Todavía no hay ventas entregadas para descargar."); return; }
       downloadCsv("ventas-entregadas-la-casita-" + new Date().toISOString().slice(0,10) + ".csv",["Pedido","Fecha","Cliente","Teléfono","Modalidad","Total cobrado","Descuento","Cupón","Estado del pago"],rows);
     });
 
