@@ -2571,13 +2571,16 @@
       document.querySelectorAll("[data-agenda-range]").forEach(button => {
         button.classList.toggle("active", button.dataset.agendaRange === agendaRange);
       });
-      const start = agendaDateOffset(agendaRange === "tomorrow" ? 1 : 0);
-      const end = agendaDateOffset(agendaRange === "week" ? 6 : agendaRange === "tomorrow" ? 1 : 0);
-      const active = allOrders.filter(order => {
-        const status = String(order.status || "pending").toLowerCase();
-        const date = orderCalendarDate(order);
-        return !["delivered","rejected","cancelled"].includes(status) && date >= start && date <= end;
-      }).sort((a,b) => orderCalendarDate(a).localeCompare(orderCalendarDate(b)) || String(a.delivery_time || "99:99").localeCompare(String(b.delivery_time || "99:99")));
+      const today = agendaDateOffset(0);
+      const tomorrow = agendaDateOffset(1);
+      const start = agendaRange === "tomorrow" ? tomorrow : today;
+      const end = agendaRange === "week" ? agendaDateOffset(6) : start;
+      const active = allOrders.map(order => ({ order, date: orderCalendarDate(order) }))
+        .filter(item => {
+          const status = String(item.order.status || "pending").toLowerCase();
+          return !["delivered","rejected","cancelled"].includes(status) && item.date >= start && item.date <= end;
+        })
+        .sort((a,b) => a.date.localeCompare(b.date) || String(a.order.delivery_time || "99:99").localeCompare(String(b.order.delivery_time || "99:99")));
       list.replaceChildren();
       summary.textContent = active.length + (active.length === 1 ? " pedido activo" : " pedidos activos") + " en este período.";
       if (!active.length) {
@@ -2588,13 +2591,14 @@
         return;
       }
       let lastDate = "";
-      active.forEach(order => {
-        const date = orderCalendarDate(order);
+      active.forEach(item => {
+        const order = item.order;
+        const date = item.date;
         if (date !== lastDate) {
           lastDate = date;
           const heading = document.createElement("h3");
           heading.className = "agenda-day-title";
-          const label = date === agendaDateOffset(0) ? "Hoy" : date === agendaDateOffset(1) ? "Mañana" : new Date(date + "T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"short"});
+          const label = date === today ? "Hoy" : date === tomorrow ? "Mañana" : new Date(date + "T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"short"});
           heading.textContent = label;
           list.appendChild(heading);
         }
