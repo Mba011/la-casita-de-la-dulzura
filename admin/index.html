@@ -909,6 +909,7 @@
       setMenuOpen(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
+    window.__lcdShowAdminSection = showAdminSection;
     // Los eventos del menú se registran en el script independiente de respaldo.
     document.getElementById("sidebarRefresh").addEventListener("click", () => {
       loadOrders(); loadStats(); loadAdminProducts(); loadCoupons(); loadFinance(); setMenuOpen(false);
@@ -1505,6 +1506,7 @@
         message.textContent = "Productos: " + (result.products || []).length;
       } catch (error) { message.textContent = error.message; }
     }
+    window.__lcdLoadAdminProducts = loadAdminProducts;
 
     function renderAdminProducts(products) {
       const list = document.getElementById("adminProductsList");
@@ -2724,6 +2726,7 @@
         ordersLoadInFlight = false;
       }
     }
+    window.__lcdLoadOrders = loadOrders;
 
     async function updateOrder(id, status, actions) {
       const buttons = actions.querySelectorAll("button");
@@ -2990,8 +2993,8 @@ document.getElementById("enableNotifications")
           const sectionId = button.dataset.section;
           // Reutilizar el controlador original: además de mostrar la sección,
           // carga productos, cupones, finanzas, agenda y calendario.
-          if (typeof window.showAdminSection === "function") {
-            window.showAdminSection(sectionId);
+          if (typeof window.__lcdShowAdminSection === "function") {
+            window.__lcdShowAdminSection(sectionId);
           } else {
             document.querySelectorAll(".admin-section").forEach((section) => {
               section.classList.toggle("section-hidden", section.id !== sectionId);
@@ -3002,10 +3005,13 @@ document.getElementById("enableNotifications")
             setOpen(false);
             window.scrollTo({ top: 0, behavior: "smooth" });
           }
+          if (sectionId === "productsAdminPanel" && typeof window.__lcdLoadAdminProducts === "function") {
+            window.__lcdLoadAdminProducts();
+          }
           if (sectionId === "statsPanel") loadBackupStats();
-          if (["ordersPanel", "customersPanel", "reportsPanel"].includes(sectionId) &&
-              typeof window.loadOrders === "function") {
-            window.loadOrders();
+          if (["ordersPanel", "customersPanel", "salesReportsPanel"].includes(sectionId) &&
+              typeof window.__lcdLoadOrders === "function") {
+            window.__lcdLoadOrders();
           }
         });
       });
