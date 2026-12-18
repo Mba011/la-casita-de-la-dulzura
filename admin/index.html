@@ -662,6 +662,20 @@
       <section class="panel admin-section section-hidden" id="financePanel">
         <h2>Finanzas y caja 💰</h2>
         <p class="message">Registrá gastos y costos para estimar cuánto queda realmente. Los cobros se agrupan por fecha de creación del pedido hasta contar con una fecha de cobro específica.</p>
+        <h3>Ventas presenciales 🛍️</h3>
+        <p class="message">Registrá las ventas que hacés cuando salís a ofrecer productos. No modifican los pedidos ni requieren manejar stock.</p>
+        <form id="directSaleForm" class="filters-grid">
+          <div><label for="directSaleDescription">¿Qué vendiste?</label><input id="directSaleDescription" maxlength="300" placeholder="Ej.: 2 budines y 1 chocotorta" required></div>
+          <div><label for="directSaleAmount">Total cobrado ($)</label><input id="directSaleAmount" type="number" min="1" max="100000000" step="1" placeholder="Ej.: 8500" required></div>
+          <div><label for="directSalePayment">Forma de pago</label><select id="directSalePayment"><option>Efectivo</option><option>Transferencia</option><option>Otro</option></select></div>
+          <div><label for="directSaleDate">Fecha de venta</label><input id="directSaleDate" type="date" required></div>
+          <div><label for="directSaleNotes">Nota (opcional)</label><input id="directSaleNotes" maxlength="500" placeholder="Ej.: feria, venta en la calle..."></div>
+          <div><button type="submit">Registrar venta</button></div>
+        </form>
+        <p id="directSaleMessage" class="message" aria-live="polite"></p>
+        <div id="directSalesSummary" class="stats-grid"></div>
+        <div id="directSalesList"></div>
+
         <div id="financeSummary" class="stats-grid"><p class="message">Cargando datos financieros...</p></div>
         <h3>Registro de cobros reales 💵</h3>
         <p class="message">Anotá cada seña o pago recibido. Así vas a poder consultar lo cobrado por fecha y el saldo pendiente de cada pedido.</p>
@@ -1884,6 +1898,66 @@
         }
       }
     }
+
+    async function loadDirectSales() {
+      const summary = document.getElementById("directSalesSummary");
+      const list = document.getElementById("directSalesList");
+      if (!summary || !list) return;
+      try {
+        const response = await fetch("/api/admin/direct-sales", { credentials: "same-origin" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "No se pudieron cargar las ventas.");
+        const sales = result.sales || [];
+        const today = localBusinessDate();
+        const totalToday = sales.filter(s => s.sale_date === today).reduce((sum,s) => sum + Number(s.amount || 0),0);
+        const totalAll = sales.reduce((sum,s) => sum + Number(s.amount || 0),0);
+        summary.replaceChildren();
+        [["Ventas presenciales de hoy",money(totalToday)],["Total registrado (últimos 300)",money(totalAll)]].forEach(([label,value]) => {
+          const card=document.createElement("div"); card.className="stat-card";
+          const title=document.createElement("span"); title.textContent=label;
+          const amount=document.createElement("strong"); amount.textContent=value;
+          card.append(title,amount); summary.appendChild(card);
+        });
+        list.replaceChildren();
+        if (!sales.length) { list.textContent="Todavía no registraste ventas presenciales."; return; }
+        sales.forEach(sale => {
+          const row=document.createElement("article"); row.className="order"; row.style.margin="8px 0";
+          const title=document.createElement("strong"); title.textContent=sale.sale_date+" · "+money(sale.amount);
+          const detail=document.createElement("p"); detail.textContent=sale.description+" · "+sale.payment_method+(sale.notes?" · "+sale.notes:"");
+          const remove=document.createElement("button"); remove.type="button"; remove.className="reject"; remove.textContent="Eliminar";
+          remove.addEventListener("click",async()=>{
+            if(!confirm("¿Eliminar este registro de venta presencial?")) return;
+            remove.disabled=true;
+            try {
+              const deletion=await fetch("/api/admin/direct-sales",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:sale.id})});
+              const deleted=await deletion.json(); if(!deletion.ok) throw new Error(deleted.error||"No se pudo eliminar.");
+              await loadDirectSales();
+            } catch(error) { alert(error.message); remove.disabled=false; }
+          });
+          row.append(title,detail,remove); list.appendChild(row);
+        });
+      } catch(error) { summary.textContent=error.message; list.textContent="No se pudieron mostrar las ventas presenciales."; }
+    }
+    document.getElementById("directSaleDate").value = localBusinessDate();
+    document.getElementById("directSaleForm").addEventListener("submit",async event=>{
+      event.preventDefault();
+      const button=event.target.querySelector('button[type="submit"]');
+      const message=document.getElementById("directSaleMessage");
+      button.disabled=true; message.textContent="Registrando venta...";
+      try {
+        const response=await fetch("/api/admin/direct-sales",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+          description:document.getElementById("directSaleDescription").value,
+          amount:document.getElementById("directSaleAmount").value,
+          payment_method:document.getElementById("directSalePayment").value,
+          sale_date:document.getElementById("directSaleDate").value,
+          notes:document.getElementById("directSaleNotes").value
+        })});
+        const result=await response.json(); if(!response.ok) throw new Error(result.error||"No se pudo registrar la venta.");
+        event.target.reset(); document.getElementById("directSaleDate").value=localBusinessDate();
+        await loadDirectSales(); message.textContent="¡Venta presencial registrada!";
+      } catch(error) { message.textContent=error.message; }
+      finally { button.disabled=false; }
+    });
 
     document.getElementById("expenseDate").value = localBusinessDate();
     document.getElementById("expenseForm").addEventListener("submit", async event => {
