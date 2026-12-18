@@ -721,12 +721,18 @@
     const PRODUCT_IMAGE_SCROLL_KEY = "lcd_product_image_scroll_y";
     let productImageRestoreTimer = null;
     function restoreProductImageScroll() {
-      const saved = sessionStorage.getItem(PRODUCT_IMAGE_SCROLL_KEY);
-      if (saved === null) return;
-      const y = Math.max(0, Number(saved) || 0);
-      [100, 350, 800].forEach(delay => setTimeout(() => window.scrollTo(0, y), delay));
-      clearTimeout(productImageRestoreTimer);
-      productImageRestoreTimer = setTimeout(() => sessionStorage.removeItem(PRODUCT_IMAGE_SCROLL_KEY), 1000);
+      try {
+        const saved = sessionStorage.getItem(PRODUCT_IMAGE_SCROLL_KEY);
+        if (saved === null) return;
+        const y = Math.max(0, Number(saved) || 0);
+        [100, 350, 800].forEach(delay => setTimeout(() => window.scrollTo(0, y), delay));
+        clearTimeout(productImageRestoreTimer);
+        productImageRestoreTimer = setTimeout(() => {
+          try { sessionStorage.removeItem(PRODUCT_IMAGE_SCROLL_KEY); } catch {}
+        }, 1000);
+      } catch {
+        // Si el navegador bloquea sessionStorage, el login debe seguir funcionando.
+      }
     }
     window.addEventListener("focus", restoreProductImageScroll);
     window.addEventListener("pageshow", restoreProductImageScroll);
