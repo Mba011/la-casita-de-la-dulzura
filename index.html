@@ -35,7 +35,34 @@ footer{text-align:center;padding:28px;color:#8e727e}
 .confirmation{margin-top:22px;padding:20px;background:white;border:2px solid #e98cae;border-radius:18px;text-align:center}.confirmation code{display:block;overflow-wrap:anywhere;font-size:17px;font-weight:bold;background:#fff4f7;padding:12px;border-radius:10px;margin:12px 0}.confirmation img{width:190px;height:190px;object-fit:contain;margin:12px auto;display:block}.confirmation a{color:#b84f79;overflow-wrap:anywhere}
 .favorite-button{display:block;width:100%;margin-top:8px;background:#fff0f5!important;color:#b84f79!important;border:1px solid #f2c5d4!important}.favorite-button.active{background:#b84f79!important;color:white!important}
  .schedule-picker{margin:16px 0;padding:16px;background:#fff9fb;border:1px solid #f2d5df;border-radius:16px}.calendar-box{background:#fff;border:1px solid #f0dce3;border-radius:14px;padding:12px}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;text-transform:capitalize}.calendar-head button{width:36px;height:34px;padding:0;font-size:22px;line-height:1}.calendar-head button:disabled{opacity:.3;cursor:not-allowed}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.calendar-weekdays{font-size:12px;font-weight:bold;color:#987783;margin-bottom:7px}.calendar-day{padding:9px 0;border-radius:10px;background:#fff0f5;color:var(--dark);min-width:0}.calendar-day:disabled{background:#f5f2f3;color:#c7b9bf;cursor:not-allowed}.calendar-day.selected,.time-slot.selected{background:var(--dark);color:white}.calendar-empty{min-height:36px}.schedule-selected{font-weight:bold;text-align:center;margin:12px 0;color:#a84d70;text-transform:capitalize}.time-title{margin-top:16px}.time-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.time-slot{background:#fff0f5;color:var(--dark);border:1px solid #f0d1dd;padding:11px 5px;border-radius:11px}.time-slot.selected{border-color:var(--dark)}.schedule-note{line-height:1.5;margin-top:12px}@media(min-width:600px){.time-slots{grid-template-columns:repeat(4,minmax(0,1fr))}}
-</style>
+
+/* Ajustes de escritorio y adaptación para pantallas angostas */
+html { width:100%; overflow-x:hidden; }
+body { width:100%; min-width:0; }
+main { width:min(100% - 32px,1320px); max-width:1320px; min-width:0; }
+.products { grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); }
+.card,.panel { min-width:0; overflow-wrap:anywhere; }
+.card img { max-width:100%; }
+input,select,textarea { min-width:0; max-width:100%; }
+.cartrow { min-width:0; flex-wrap:wrap; }
+.cartrow > * { min-width:0; }
+.confirmation, .schedule-picker, .calendar-box { min-width:0; max-width:100%; }
+@media(min-width:900px) {
+  header { padding:34px 24px; }
+  header .logo { width:132px; height:132px; }
+  main { width:min(100% - 56px,1320px); margin:30px auto; }
+  .products { grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:18px; }
+  .card,.panel { padding:20px; }
+  .schedule-picker { max-width:850px; margin-left:auto; margin-right:auto; }
+}
+@media(max-width:599px) {
+  main { width:calc(100% - 20px); padding:0; }
+  .products { grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:10px; }
+  .card,.panel { padding:12px; border-radius:13px; }
+  .card img { height:145px; }
+}
+
+  </style>
 </head>
 <body>
 <header><img class="logo" src="logo_la_casita_circular_transparente.png" alt="Logo de La casita de la dulzura"><h1>La casita de la dulzura</h1><p>Un mimo dulce para cada momento ♡</p></header>
