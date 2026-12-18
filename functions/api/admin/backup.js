@@ -1,4 +1,4 @@
-const BACKUP_TABLES = ["orders", "products", "coupons", "reviews", "order_status_history"];
+const BACKUP_TABLES = ["orders", "products", "coupons", "reviews", "order_status_history", "direct_sales"];
 
 export async function onRequestGet({ env }) {
   try {
