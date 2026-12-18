@@ -1756,7 +1756,6 @@
       const profitabilityList = document.getElementById("profitabilityList");
       const message = document.getElementById("financeMessage");
       if (!summary || !expensesList || !profitabilityList) return;
-      summary.replaceChildren();
       try {
         const [expenseResponse, collectionsResponse, products] = await Promise.all([
           fetch("/api/admin/finance", { credentials: "same-origin" }),
@@ -1776,6 +1775,7 @@
         const confirmedToday = todayOrders.filter(order => order.payment_status === "paid")
           .reduce((sum, order) => sum + (Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total || 0)), 0);
         const expensesTotal = todayExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        summary.replaceChildren();
         const addFinanceCard = (label, value) => {
           const card = document.createElement("div"); card.className = "stat-card";
           const title = document.createElement("span"); title.textContent = label;
