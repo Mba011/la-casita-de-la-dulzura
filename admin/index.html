@@ -2689,7 +2689,13 @@
       for (let day = 1; day <= daysInMonth; day++) {
         const date = localDateKey(new Date(year, month, day));
         const dayOrders = calendarOrdersByDate.get(date) || [];
-        const delivered = dayOrders.filter(order => (order.status || "pending") === "delivered").length;
+        let delivered = 0;
+        let hasActiveOrders = false;
+        dayOrders.forEach(order => {
+          const status = order.status || "pending";
+          if (status === "delivered") delivered++;
+          if (status !== "delivered" && status !== "rejected") hasActiveOrders = true;
+        });
         const button = document.createElement("button");
         button.type = "button";
         button.className = "calendar-day" + (date === calendarSelectedDate ? " selected" : "") + (date === today ? " today" : "");
@@ -2703,7 +2709,7 @@
           button.appendChild(count);
           const dots = document.createElement("span");
           dots.className = "day-dots";
-          if (dayOrders.some(order => (order.status || "pending") !== "delivered" && (order.status || "pending") !== "rejected")) { const dot = document.createElement("i"); dot.className = "calendar-dot"; dots.appendChild(dot); }
+          if (hasActiveOrders) { const dot = document.createElement("i"); dot.className = "calendar-dot"; dots.appendChild(dot); }
           if (delivered) { const dot = document.createElement("i"); dot.className = "calendar-dot done"; dots.appendChild(dot); }
           button.appendChild(dots);
         }
