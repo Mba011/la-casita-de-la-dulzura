@@ -2637,16 +2637,15 @@
       const tomorrow = agendaDateOffset(1);
       const start = agendaRange === "tomorrow" ? tomorrow : today;
       const end = agendaRange === "week" ? agendaDateOffset(6) : start;
-      const active = allOrders.map(order => ({
-        order,
-        date: orderCalendarDate(order),
-        time: String(order.delivery_time || "99:99")
-      }))
-        .filter(item => {
-          const status = String(item.order.status || "pending").toLowerCase();
-          return !["delivered","rejected","cancelled"].includes(status) && item.date >= start && item.date <= end;
-        })
-        .sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+      const active = [];
+      allOrders.forEach(order => {
+        const status = String(order.status || "pending").toLowerCase();
+        if (["delivered","rejected","cancelled"].includes(status)) return;
+        const date = orderCalendarDate(order);
+        if (date < start || date > end) return;
+        active.push({ order, date, time: String(order.delivery_time || "99:99") });
+      });
+      active.sort((a,b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
       list.replaceChildren();
       summary.textContent = active.length + (active.length === 1 ? " pedido activo" : " pedidos activos") + " en este período.";
       if (!active.length) {
