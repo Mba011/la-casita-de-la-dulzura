@@ -717,24 +717,29 @@
   </main>
 
   <script>
-    // Conserva la posición del panel cuando Android vuelve del selector de archivos.
+    // Guarda y restaura la posición cuando Android vuelve del selector de archivos.
     const PRODUCT_IMAGE_SCROLL_KEY = "lcd_product_image_scroll_y";
-    const savedProductImageScroll = sessionStorage.getItem(PRODUCT_IMAGE_SCROLL_KEY);
-    if (savedProductImageScroll !== null) {
-      sessionStorage.removeItem(PRODUCT_IMAGE_SCROLL_KEY);
-      requestAnimationFrame(() => window.scrollTo(0, Math.max(0, Number(savedProductImageScroll) || 0)));
+    let productImageRestoreTimer = null;
+    function restoreProductImageScroll() {
+      const saved = sessionStorage.getItem(PRODUCT_IMAGE_SCROLL_KEY);
+      if (saved === null) return;
+      const y = Math.max(0, Number(saved) || 0);
+      [100, 350, 800].forEach(delay => setTimeout(() => window.scrollTo(0, y), delay));
+      clearTimeout(productImageRestoreTimer);
+      productImageRestoreTimer = setTimeout(() => sessionStorage.removeItem(PRODUCT_IMAGE_SCROLL_KEY), 1000);
     }
+    window.addEventListener("focus", restoreProductImageScroll);
+    window.addEventListener("pageshow", restoreProductImageScroll);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) restoreProductImageScroll();
+    });
     function preserveProductImageScroll(input) {
-      input.addEventListener("click", () => {
-        sessionStorage.setItem(PRODUCT_IMAGE_SCROLL_KEY, String(window.scrollY));
-      });
-      input.addEventListener("change", () => {
-        const saved = sessionStorage.getItem(PRODUCT_IMAGE_SCROLL_KEY);
-        if (saved === null) return;
-        sessionStorage.removeItem(PRODUCT_IMAGE_SCROLL_KEY);
-        requestAnimationFrame(() => window.scrollTo(0, Math.max(0, Number(saved) || 0)));
-      });
+      const savePosition = () => sessionStorage.setItem(PRODUCT_IMAGE_SCROLL_KEY, String(window.scrollY));
+      input.addEventListener("pointerdown", savePosition);
+      input.addEventListener("click", savePosition);
+      input.addEventListener("change", restoreProductImageScroll);
     }
+    restoreProductImageScroll();
 
     const loginPanel = document.getElementById("loginPanel");
     const dashboard = document.getElementById("dashboard");
