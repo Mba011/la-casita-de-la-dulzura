@@ -2085,20 +2085,27 @@
         return;
       }
 
-      const filtered = allOrders.filter(order => {
+      const filtered = [];
+      for (const order of allOrders) {
         const orderStatus = order.status || "pending";
-        const orderDate = String(order.created_at || "").slice(0, 10);
-        if (status !== "all" && orderStatus !== status) return false;
-        const customerName = String(order.customer_name || "").toLocaleLowerCase("es-AR");
-        const customerPhone = String(order.customer_phone || "").replace(/\D/g, "");
-        if (customerQuery && !customerName.includes(customerQuery) && !(customerDigits && customerPhone.includes(customerDigits))) return false;
-        const orderFulfillment = String(order.fulfillment || "").toLowerCase();
-        if (fulfillment !== "all" && !((fulfillment === "delivery" && orderFulfillment === "delivery") || (fulfillment === "pickup" && ["retiro", "pickup"].includes(orderFulfillment)))) return false;
-        if (payment !== "all" && String(order.payment_method || "") !== payment) return false;
-        if (from && (!orderDate || orderDate < from)) return false;
-        if (to && (!orderDate || orderDate > to)) return false;
-        return true;
-      });
+        if (status !== "all" && orderStatus !== status) continue;
+        if (customerQuery) {
+          const customerName = String(order.customer_name || "").toLocaleLowerCase("es-AR");
+          const customerPhone = customerDigits ? String(order.customer_phone || "").replace(/\D/g, "") : "";
+          if (!customerName.includes(customerQuery) && !(customerDigits && customerPhone.includes(customerDigits))) continue;
+        }
+        if (fulfillment !== "all") {
+          const orderFulfillment = String(order.fulfillment || "").toLowerCase();
+          if (!((fulfillment === "delivery" && orderFulfillment === "delivery") || (fulfillment === "pickup" && ["retiro", "pickup"].includes(orderFulfillment)))) continue;
+        }
+        if (payment !== "all" && String(order.payment_method || "") !== payment) continue;
+        if (from || to) {
+          const orderDate = String(order.created_at || "").slice(0, 10);
+          if (from && (!orderDate || orderDate < from)) continue;
+          if (to && (!orderDate || orderDate > to)) continue;
+        }
+        filtered.push(order);
+      }
 
       filterMessage.textContent = "Mostrando " + filtered.length + " de " + allOrders.length + " pedidos.";
       if (filtered.length === 0) {
