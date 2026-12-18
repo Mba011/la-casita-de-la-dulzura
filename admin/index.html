@@ -826,6 +826,7 @@
     let knownOrderIds = null;
     let ordersLoadInFlight = false;
     let statsLoadInFlight = false;
+    let couponsLoadInFlight = false;
     let lastFinanceOrderRefresh = 0;
     let adminProductsCache = null;
     let adminProductsCacheAt = 0;
@@ -1882,6 +1883,8 @@
     });
 
     async function loadCoupons() {
+      if (couponsLoadInFlight) return;
+      couponsLoadInFlight = true;
       const message = document.getElementById("couponsAdminMessage");
       const list = document.getElementById("adminCouponsList");
       if (!message || !list) return;
@@ -1923,6 +1926,7 @@
         });
         message.textContent = "Promociones creadas: " + (data.coupons || []).length;
       } catch (error) { message.textContent = error.message; }
+      finally { couponsLoadInFlight = false; }
     }
 
     document.getElementById("newCouponForm").addEventListener("submit", async event => {
