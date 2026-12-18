@@ -2197,7 +2197,7 @@
       });
     }
 
-    function renderSalesReports() {
+    async function renderSalesReports() {
       const period = document.getElementById("reportPeriod")?.value || "30";
       const now = new Date();
       const start = new Date(now);
