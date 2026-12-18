@@ -458,6 +458,60 @@
     #agendaOrders .agenda-order button { width:auto; flex:0 0 auto; margin:0; padding:6px 8px; font-size:11px; }
     @media(max-width:420px) { .agenda-filters { gap:4px; } .agenda-filters button { font-size:11px; } }
 
+  
+    /* Diseño adaptable: escritorio, modo escritorio móvil y pantallas pequeñas */
+    html { width:100%; overflow-x:hidden; }
+    body { width:100%; min-width:0; padding:clamp(8px,1.8vw,22px); }
+    .container { width:100%; max-width:1440px; margin:clamp(8px,1.5vw,22px) auto; min-width:0; }
+    #dashboard, .admin-shell, .admin-content, .admin-section { min-width:0; max-width:100%; }
+    .admin-content { width:100%; }
+    .admin-content > .panel { min-width:0; overflow:hidden; }
+    .admin-content * { min-width:0; }
+    .admin-content .stats-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
+      gap:clamp(6px,1vw,12px);
+      width:100%;
+    }
+    .admin-content .stat-card {
+      min-width:0;
+      max-width:100%;
+      overflow:hidden;
+      overflow-wrap:anywhere;
+      word-break:normal;
+    }
+    .admin-content .stat-card strong {
+      max-width:100%;
+      font-size:clamp(15px,1.5vw,21px);
+      line-height:1.2;
+      overflow-wrap:anywhere;
+      word-break:break-word;
+    }
+    .admin-content .stat-card span { display:block; overflow-wrap:anywhere; }
+    .admin-content table, .admin-content pre { max-width:100%; }
+    .admin-content img, .admin-content canvas, .admin-content svg { max-width:100%; }
+    .admin-content .filters-grid > *, .admin-content form > * { min-width:0; }
+    .admin-content input, .admin-content select, .admin-content textarea { max-width:100%; min-width:0; }
+    #smartAlerts > *, #topProducts > *, #reportProducts > *,
+    #reportMonths > *, #reportFulfillment > *, #reportPayments > * {
+      max-width:100%; overflow-wrap:anywhere;
+    }
+    @media (min-width:900px) {
+      body { padding:18px clamp(16px,2.4vw,36px); }
+      .container { max-width:1440px; }
+      .admin-content { max-width:none; margin:0; }
+      .admin-content > .panel { padding:clamp(14px,1.5vw,22px); }
+      .admin-content .stats-grid { grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }
+      .admin-content .stat-card { padding:12px 10px; }
+      .admin-content .stat-card strong { font-size:clamp(17px,1.4vw,22px); }
+    }
+    @media (max-width:560px) {
+      body { padding:8px; }
+      .container { margin:8px auto; }
+      .admin-content .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .admin-content .stat-card strong { font-size:clamp(14px,4vw,18px); }
+    }
+
   </style>
 </head>
 
