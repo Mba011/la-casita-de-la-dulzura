@@ -2072,6 +2072,8 @@
         const cards = [
           ["Ventas de hoy", money(s.sales_today)],
           ["Pedidos de hoy", s.orders_today],
+          ["Ventas presenciales de hoy", s.direct_sales_today || 0],
+          ["Total de ventas presenciales", money(s.direct_sales_total || 0)],
           ["Ventas de esta semana", money(s.sales_week)],
           ["Pedidos de esta semana", s.orders_week],
           ["Ventas de este mes", money(s.sales_month)],
