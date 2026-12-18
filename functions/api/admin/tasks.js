@@ -5,7 +5,7 @@ function fromBase64Url(value) {
 }
 async function isAdmin(request,env) {
   const cookie=request.headers.get("Cookie")||"";
-  const match=cookie.match(/(?:^|;\\s*)admin_session=([^;]+)/);
+  const match=cookie.match(/(?:^|;\s*)admin_session=([^;]+)/);
   if(!match||!env.SESSION_SECRET)return false;
   try {
     const [payload,signature]=match[1].split(".");
@@ -39,11 +39,11 @@ export async function onRequestPost({request,env}) {
       const id=Number(body.id);if(!Number.isInteger(id)||id<1)return Response.json({error:"Tarea inválida."},{status:400});
       const current=await env.DB.prepare("SELECT * FROM admin_tasks WHERE id=?").bind(id).first();if(!current)return Response.json({error:"Tarea no encontrada."},{status:404});
       const title=String(body.title??current.title).trim().slice(0,160);const due=String(body.due_date??current.due_date).trim();const priority=body.priority??current.priority;const completed=body.completed===undefined?Number(current.completed):Number(body.completed);
-      if(!title||!["normal","high"].includes(priority)||![0,1].includes(completed)|| (due&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(due)))return Response.json({error:"Revisá los datos de la tarea."},{status:400});
+      if(!title||!["normal","high"].includes(priority)||![0,1].includes(completed)|| (due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)))return Response.json({error:"Revisá los datos de la tarea."},{status:400});
       await env.DB.prepare("UPDATE admin_tasks SET title=?,due_date=?,priority=?,completed=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(title,due,priority,completed,id).run();
     }else{
       const title=String(body.title||"").trim().slice(0,160);const due=String(body.due_date||"").trim();const priority=String(body.priority||"normal");
-      if(!title||!["normal","high"].includes(priority)||(due&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(due)))return Response.json({error:"Revisá la tarea y su fecha."},{status:400});
+      if(!title||!["normal","high"].includes(priority)||(due&&!/^\d{4}-\d{2}-\d{2}$/.test(due)))return Response.json({error:"Revisá la tarea y su fecha."},{status:400});
       await env.DB.prepare("INSERT INTO admin_tasks(title,due_date,priority) VALUES(?,?,?)").bind(title,due,priority).run();
     }
     return Response.json({success:true});
