@@ -909,12 +909,7 @@
       setMenuOpen(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-    menuToggle.addEventListener("click", () => setMenuOpen(!adminSidebar.classList.contains("open")));
-    document.getElementById("menuClose").addEventListener("click", () => setMenuOpen(false));
-    sidebarShade.addEventListener("click", () => setMenuOpen(false));
-    document.querySelectorAll(".nav-link[data-section]").forEach(button => {
-      button.addEventListener("click", () => showAdminSection(button.dataset.section));
-    });
+    // Los eventos del menú se registran en el script independiente de respaldo.
     document.getElementById("sidebarRefresh").addEventListener("click", () => {
       loadOrders(); loadStats(); loadAdminProducts(); loadCoupons(); loadFinance(); setMenuOpen(false);
     });
