@@ -1883,11 +1883,10 @@
     });
 
     async function loadCoupons() {
-      if (couponsLoadInFlight) return;
-      couponsLoadInFlight = true;
       const message = document.getElementById("couponsAdminMessage");
       const list = document.getElementById("adminCouponsList");
-      if (!message || !list) return;
+      if (!message || !list || couponsLoadInFlight) return;
+      couponsLoadInFlight = true;
       message.textContent = "Cargando promociones...";
       try {
         const response = await fetch("/api/admin/coupons", { credentials: "same-origin" });
