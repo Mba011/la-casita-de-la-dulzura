@@ -2429,21 +2429,44 @@
           date.getMonth() === today.getMonth() &&
           date.getDate() === today.getDate();
       };
-      const activeOrders = allOrders.filter(order => !["rejected", "delivered"].includes(order.status || "pending"));
-      const stalePending = allOrders.filter(order => {
-        if ((order.status || "pending") !== "pending" || !order.created_at) return false;
-        const created = new Date(order.created_at).getTime();
-        return Number.isFinite(created) && Date.now() - created >= 30 * 60 * 1000;
-      });
-      const unpaid = activeOrders.filter(order => order.payment_status !== "paid");
-      const ready = allOrders.filter(order => ["out_for_delivery", "ready_for_pickup"].includes(order.status));
-      const todayOrders = allOrders.filter(order => sameLocalDay(order.created_at));
-      const deliveredToday = todayOrders.filter(order => order.status === "delivered");
-      const salesToday = deliveredToday.reduce((sum, order) => sum + Number(order.total || 0), 0);
       const todayKey = localBusinessDate();
-      const deliveriesToday = allOrders
-        .filter(order => orderCalendarDate(order) === todayKey && !["delivered", "rejected", "cancelled"].includes(String(order.status || "pending").toLowerCase()))
-        .sort((a,b) => String(a.delivery_time || "").localeCompare(String(b.delivery_time || "")));
+      const now = Date.now();
+      const activeOrders = [];
+      const stalePending = [];
+      const unpaid = [];
+      const ready = [];
+      const todayOrders = [];
+      const deliveredToday = [];
+      const deliveriesToday = [];
+      let salesToday = 0;
+      let reviewing = 0;
+      allOrders.forEach(order => {
+        const status = order.status || "pending";
+        const normalizedStatus = String(status).toLowerCase();
+        if (!["rejected", "delivered"].includes(status)) {
+          activeOrders.push(order);
+          if (order.payment_status !== "paid") {
+            unpaid.push(order);
+            if (order.payment_status === "reviewing") reviewing++;
+          }
+        }
+        if (status === "pending" && order.created_at) {
+          const created = new Date(order.created_at).getTime();
+          if (Number.isFinite(created) && now - created >= 30 * 60 * 1000) stalePending.push(order);
+        }
+        if (["out_for_delivery", "ready_for_pickup"].includes(status)) ready.push(order);
+        if (sameLocalDay(order.created_at)) {
+          todayOrders.push(order);
+          if (status === "delivered") {
+            deliveredToday.push(order);
+            salesToday += Number(order.total || 0);
+          }
+        }
+        if (orderCalendarDate(order) === todayKey && !["delivered", "rejected", "cancelled"].includes(normalizedStatus)) {
+          deliveriesToday.push(order);
+        }
+      });
+      deliveriesToday.sort((a,b) => String(a.delivery_time || "").localeCompare(String(b.delivery_time || "")));
 
       const addAlert = (title, detail, tone, showOrders = true, onClick = null) => {
         const card = document.createElement("div");
@@ -2474,7 +2497,6 @@
         addAlert("⏰ " + stalePending.length + (stalePending.length === 1 ? " pedido lleva" : " pedidos llevan") + " más de 30 minutos pendiente" + (stalePending.length === 1 ? "" : "s"), "Conviene revisarlos para confirmar o rechazar el pedido.", "warning");
       }
       if (unpaid.length) {
-        const reviewing = unpaid.filter(order => order.payment_status === "reviewing").length;
         addAlert("💳 " + unpaid.length + (unpaid.length === 1 ? " pedido sin pago confirmado" : " pedidos sin pago confirmado"), reviewing ? reviewing + " comprobante(s) esperan revisión; los demás siguen pendientes de pago." : "Revisá el estado del pago antes de dar por confirmado el pedido.", "warning");
       }
       if (ready.length) {
