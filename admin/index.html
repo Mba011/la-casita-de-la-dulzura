@@ -935,6 +935,15 @@
           );
         }
 
+        // Confirmar que el navegador guardó la cookie antes de abrir el panel.
+        const sessionCheck = await fetch("/api/session", {
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+        if (!sessionCheck.ok) {
+          throw new Error("La contraseña fue aceptada, pero el navegador no guardó la sesión. Probá recargar la página y volver a ingresar.");
+        }
+
         password.value = "";
         showDashboard();
 
