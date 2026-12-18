@@ -1526,8 +1526,7 @@
     async function loadAdminProducts() {
       const message = document.getElementById("productsAdminMessage");
       const list = document.getElementById("adminProductsList");
-      message.textContent = "Cargando productos...";
-      list.replaceChildren();
+      message.textContent = "Actualizando productos...";
       try {
         const products = await fetchAdminProducts();
         renderAdminProducts(products);
