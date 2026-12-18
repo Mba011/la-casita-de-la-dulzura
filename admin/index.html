@@ -2728,7 +2728,7 @@
         }
         knownOrderIds = incomingOrders.map(order => String(order.id));
         allOrders = incomingOrders;
-        renderCalendar();
+        if (!document.getElementById("calendarPanel").classList.contains("section-hidden")) renderCalendar();
         if (!document.getElementById("agendaPanel").classList.contains("section-hidden")) renderAgenda();
         if (!document.getElementById("financePanel").classList.contains("section-hidden") && Date.now() - lastFinanceOrderRefresh >= 60000) {
           lastFinanceOrderRefresh = Date.now();
