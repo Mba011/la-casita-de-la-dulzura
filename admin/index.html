@@ -526,6 +526,10 @@
     #financeTabs .finance-tab:focus-visible { outline:3px solid #d9a38e; outline-offset:2px; }
     .finance-view[hidden] { display:none !important; }
     @media (max-width:560px) { #financeTabs { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); } #financeTabs .finance-tab { width:100%; min-width:0; font-size:13px; padding:10px 6px; } }
+
+    #priceSimulatorPanel .stat-card strong,#promoComparePanel .stat-card strong{font-size:clamp(16px,3vw,22px)}
+    #socialDesignerPanel canvas{box-shadow:0 4px 16px #633b4b18}
+    #socialDesignerPanel .filters-grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
   </style>
 </head>
 
@@ -639,6 +643,9 @@
         <button type="button" class="nav-link" data-section="tasksPanel"><span>✅</span> Tareas y recordatorios</button>
         <button type="button" class="nav-link" data-section="recipesPanel"><span>🧮</span> Calculadora de recetas</button>
         <button type="button" class="nav-link" data-section="packagingPanel"><span>📦</span> Envases y packaging</button>
+        <button type="button" class="nav-link" data-section="priceSimulatorPanel"><span>💰</span> Simulador de precios</button>
+        <button type="button" class="nav-link" data-section="promoComparePanel"><span>🏷️</span> Comparador de promociones</button>
+        <button type="button" class="nav-link" data-section="socialDesignerPanel"><span>🖼️</span> Diseñador para redes</button>
         <button type="button" class="nav-link" data-section="productionPlanPanel"><span>👩‍🍳</span> Plan de elaboración</button>
         <button type="button" class="nav-link" data-section="dayCloseoutPanel"><span>🧾</span> Cierre de jornada</button>
         <button type="button" class="nav-link" data-section="productsAdminPanel"><span>🧁</span> Productos</button>
@@ -687,6 +694,55 @@
         <p id="packagingMessage" class="message" aria-live="polite"></p>
         <div id="packagingSummary" class="stats-grid"></div>
         <h3>Materiales registrados</h3><div id="packagingList"></div>
+      </section>
+
+      <section class="panel admin-section section-hidden" id="priceSimulatorPanel">
+        <h2>Simulador de precios 💰</h2>
+        <p class="message">Probá precios sin modificar los productos de la tienda. El cálculo incluye costo de elaboración, packaging y otros gastos.</p>
+        <div class="filters-grid">
+          <div><label for="priceSimProduct">Producto</label><select id="priceSimProduct"><option value="">Elegí un producto</option></select></div>
+          <div><label for="priceSimCost">Costo de elaboración ($)</label><input id="priceSimCost" type="number" min="0" step="0.01" placeholder="Ej.: 1800"></div>
+          <div><label for="priceSimPackaging">Packaging por unidad ($)</label><input id="priceSimPackaging" type="number" min="0" step="0.01" value="0"></div>
+          <div><label for="priceSimExtra">Otros gastos por unidad ($)</label><input id="priceSimExtra" type="number" min="0" step="0.01" value="0"></div>
+          <div><label for="priceSimMargin">Ganancia deseada sobre el precio (%)</label><input id="priceSimMargin" type="number" min="0" max="95" step="1" value="35"></div>
+          <div><label for="priceSimManual">Precio que querés probar ($)</label><input id="priceSimManual" type="number" min="0" step="1" placeholder="Opcional"></div>
+        </div>
+        <div id="priceSimResults" class="stats-grid" aria-live="polite"></div>
+        <p class="message">El precio sugerido se calcula para alcanzar el porcentaje de ganancia indicado. El precio de prueba permite comparar otra opción.</p>
+      </section>
+      <section class="panel admin-section section-hidden" id="promoComparePanel">
+        <h2>Comparador de promociones 🏷️</h2>
+        <p class="message">Simulá descuentos y combos para saber cuánto ingresarías y cuánto te quedaría de ganancia antes de publicar una oferta.</p>
+        <div class="filters-grid">
+          <div><label for="promoProduct">Producto</label><select id="promoProduct"><option value="">Elegí un producto</option></select></div>
+          <div><label for="promoPrice">Precio normal por unidad ($)</label><input id="promoPrice" type="number" min="0" step="1" placeholder="Ej.: 4000"></div>
+          <div><label for="promoCost">Costo total por unidad ($)</label><input id="promoCost" type="number" min="0" step="0.01" placeholder="Costo + packaging"></div>
+          <div><label for="promoQuantity">Cantidad del combo</label><input id="promoQuantity" type="number" min="1" step="1" value="2"></div>
+          <div><label for="promoDiscount">Descuento del combo (%)</label><input id="promoDiscount" type="number" min="0" max="95" step="0.5" value="10"></div>
+          <div><label for="promoFixed">O precio final del combo ($), opcional</label><input id="promoFixed" type="number" min="0" step="1" placeholder="Dejar vacío para usar descuento"></div>
+        </div>
+        <div id="promoResults" class="stats-grid" aria-live="polite"></div>
+        <p id="promoVerdict" class="message" aria-live="polite"></p>
+      </section>
+      <section class="panel admin-section section-hidden" id="socialDesignerPanel">
+        <h2>Diseñador de publicaciones 🖼️</h2>
+        <p class="message">Elegí un producto y armá una imagen cuadrada o vertical para Instagram y estados de WhatsApp. Se descarga como PNG.</p>
+        <div class="filters-grid">
+          <div><label for="socialProduct">Producto del catálogo</label><select id="socialProduct"><option value="">Elegí un producto</option></select></div>
+          <div><label for="socialFormat">Formato</label><select id="socialFormat"><option value="story">Vertical · Historia / Estado</option><option value="square">Cuadrado · Publicación</option></select></div>
+          <div><label for="socialTitle">Título de la publicación</label><input id="socialTitle" maxlength="55" value="¡Algo rico para disfrutar!"></div>
+          <div><label for="socialPrice">Precio (opcional)</label><input id="socialPrice" maxlength="35" placeholder="Ej.: $4.000"></div>
+          <div><label for="socialMessage">Texto adicional</label><input id="socialMessage" maxlength="75" value="Hecho con mucho amor 💗"></div>
+          <div><label for="socialCta">Llamado a la acción</label><input id="socialCta" maxlength="35" value="¡Hacé tu pedido!"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+          <button type="button" id="socialPreviewButton" style="width:auto">Actualizar diseño</button>
+          <button type="button" id="socialDownloadButton" style="width:auto;background:#43865a">⬇️ Descargar imagen PNG</button>
+        </div>
+        <p id="socialMessage" class="message" aria-live="polite">Seleccioná un producto para comenzar.</p>
+        <div style="max-width:460px;margin:10px auto;padding:8px;background:#fffaf7;border:1px solid #eee1da;border-radius:12px;text-align:center">
+          <canvas id="socialCanvas" width="1080" height="1920" style="display:block;width:100%;height:auto;border-radius:8px;background:#ffe9ef"></canvas>
+        </div>
       </section>
 
       <section class="panel admin-section section-hidden" id="productsAdminPanel">
@@ -4088,5 +4144,181 @@ document.getElementById("enableNotifications")
         .catch(() => {});
     })();
   </script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const money = value => Number(value || 0).toLocaleString("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:2});
+  let products = [];
+  let designerImage = null;
+  const setOptions = (select, items) => {
+    const previous = select.value;
+    select.replaceChildren(new Option("Elegí un producto",""));
+    items.forEach(product => select.add(new Option(product.name,String(product.id))));
+    if(items.some(product=>String(product.id)===previous)) select.value=previous;
+  };
+  async function loadProductsForTools(){
+    try{
+      const response=await fetch("/api/admin/products",{credentials:"same-origin",cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok) throw new Error(data.error||"No se pudieron cargar los productos.");
+      products=(data.products||[]).filter(p=>Number(p.active)!==0);
+      ["priceSimProduct","promoProduct","socialProduct"].forEach(id=>setOptions($(id),products));
+      updateDesigner();
+    }catch(error){
+      ["priceSimResults","promoResults"].forEach(id=>$(id).textContent=error.message);
+      $("socialMessage").textContent=error.message;
+    }
+  }
+  const selectedProduct = id => products.find(p=>String(p.id)===$(id).value);
+  function fillFromProduct(selectId, priceId, costId, includePackaging=false){
+    const product=selectedProduct(selectId);
+    if(!product)return;
+    if(product.price!==null&&product.price!==undefined)$(priceId).value=product.price;
+    if(costId&&product.cost!==null&&product.cost!==undefined)$(costId).value=product.cost;
+    if(includePackaging) calculatePromos();
+    else calculatePrices();
+  }
+  function stat(label,value,detail){
+    const card=document.createElement("div");card.className="stat-card";
+    const span=document.createElement("span");span.textContent=label;
+    const strong=document.createElement("strong");strong.textContent=value;
+    card.append(span,strong);
+    if(detail){const small=document.createElement("small");small.textContent=detail;small.style.cssText="display:block;margin-top:5px;color:#76645c;font-size:11px";card.append(small);}
+    return card;
+  }
+  function calculatePrices(){
+    const cost=Math.max(0,Number($("priceSimCost").value)||0);
+    const packaging=Math.max(0,Number($("priceSimPackaging").value)||0);
+    const extra=Math.max(0,Number($("priceSimExtra").value)||0);
+    const margin=Number($("priceSimMargin").value);
+    const manual=$("priceSimManual").value.trim()===""?null:Number($("priceSimManual").value);
+    const total=cost+packaging+extra, box=$("priceSimResults");box.replaceChildren();
+    if(margin<0||margin>=100||!Number.isFinite(margin)){box.textContent="Ingresá una ganancia entre 0% y 99%.";return;}
+    const suggested=total/(1-margin/100);
+    const cards=[
+      stat("Costo total por unidad",money(total)),
+      stat("Precio sugerido",money(suggested),"Para lograr "+margin+"% de margen"),
+      stat("Ganancia estimada",money(suggested-total),"Con el precio sugerido")
+    ];
+    if(manual!==null&&Number.isFinite(manual)&&manual>=0){
+      const profit=manual-total, actual=manual>0?profit/manual*100:0;
+      cards.push(stat("Ganancia con tu precio",money(profit),actual.toFixed(1).replace(".",",")+"% de margen"));
+    }
+    cards.forEach(card=>box.append(card));
+  }
+  function calculatePromos(){
+    const price=Math.max(0,Number($("promoPrice").value)||0);
+    const cost=Math.max(0,Number($("promoCost").value)||0);
+    const qty=Math.max(1,Math.floor(Number($("promoQuantity").value)||1));
+    const discount=Math.min(95,Math.max(0,Number($("promoDiscount").value)||0));
+    const fixed=$("promoFixed").value.trim()===""?null:Number($("promoFixed").value);
+    const regular=price*qty, promo=fixed!==null&&Number.isFinite(fixed)&&fixed>=0?fixed:regular*(1-discount/100);
+    const profitRegular=regular-cost*qty,profitPromo=promo-cost*qty;
+    const box=$("promoResults");box.replaceChildren();
+    [
+      stat("Total sin promoción",money(regular)),
+      stat("Precio del combo",money(promo),fixed!==null?"Precio fijo ingresado":discount+"% de descuento"),
+      stat("Ganancia sin promoción",money(profitRegular)),
+      stat("Ganancia con promoción",money(profitPromo)),
+      stat("Diferencia de ganancia",money(profitPromo-profitRegular),"Lo que resignás o ganás frente al precio normal")
+    ].forEach(card=>box.append(card));
+    const verdict=$("promoVerdict");
+    if(promo<cost*qty)verdict.textContent="⚠️ Atención: esta promoción queda por debajo del costo total.";
+    else if(profitPromo<=0)verdict.textContent="⚠️ La promoción no deja ganancia.";
+    else if(profitPromo<profitRegular)verdict.textContent="La promoción sigue dejando ganancia, pero ganás menos que vendiendo al precio normal.";
+    else verdict.textContent="¡La promoción mantiene o mejora la ganancia respecto del precio normal!";
+  }
+  function imageUrl(product){
+    const raw=String(product?.image||"").trim();
+    if(!raw)return "";
+    if(/^https?:\/\//i.test(raw)||raw.startsWith("/"))return raw;
+    return "/"+raw.replace(/^\.\//,"");
+  }
+  function rounded(ctx,x,y,w,h,r){
+    ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
+  }
+  function wrap(ctx,text,maxWidth,maxLines){
+    const words=String(text||"").split(/\s+/);let lines=[],line="";
+    words.forEach(word=>{const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;});
+    if(line)lines.push(line);
+    return lines.slice(0,maxLines);
+  }
+  function drawSocial(){
+    const canvas=$("socialCanvas"),ctx=canvas.getContext("2d");
+    const story=$("socialFormat").value==="story";
+    canvas.width=1080;canvas.height=story?1920:1080;
+    const w=canvas.width,h=canvas.height;
+    const gradient=ctx.createLinearGradient(0,0,w,h);
+    gradient.addColorStop(0,"#ffe0eb");gradient.addColorStop(.55,"#fff5e9");gradient.addColorStop(1,"#f8d7df");
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#ffffff";ctx.globalAlpha=.62;rounded(ctx,54,54,w-108,h-108,48);ctx.globalAlpha=1;
+    ctx.textAlign="center";ctx.fillStyle="#8b4f61";ctx.font="bold 46px Georgia";
+    ctx.fillText("LA CASITA DE LA DULZURA",w/2,story?155:115);
+    ctx.fillStyle="#d98ca8";ctx.font="42px Arial";ctx.fillText("♥",w/2,story?220:175);
+    const product=selectedProduct("socialProduct");
+    const title=$("socialTitle").value.trim()||"¡Algo rico para disfrutar!";
+    ctx.fillStyle="#633b4b";ctx.font="bold 64px Georgia";
+    wrap(ctx,title,w-150,2).forEach((line,i)=>ctx.fillText(line,w/2,(story?330:255)+i*76));
+    const photoTop=story?470:355,photoHeight=story?760:390,photoWidth=story?790:760;
+    ctx.fillStyle="#fff";rounded(ctx,(w-photoWidth)/2,photoTop,photoWidth,photoHeight,38);
+    if(designerImage){
+      ctx.save();ctx.beginPath();ctx.roundRect((w-photoWidth)/2+12,photoTop+12,photoWidth-24,photoHeight-24,28);ctx.clip();
+      const scale=Math.max((photoWidth-24)/designerImage.width,(photoHeight-24)/designerImage.height);
+      const dw=designerImage.width*scale,dh=designerImage.height*scale;
+      ctx.drawImage(designerImage,(w-dw)/2,photoTop+(photoHeight-dh)/2,dw,dh);ctx.restore();
+    }else{
+      ctx.fillStyle="#f8e6e9";rounded(ctx,(w-photoWidth)/2+12,photoTop+12,photoWidth-24,photoHeight-24,28);
+      ctx.fillStyle="#b77b8c";ctx.font="bold 58px Arial";ctx.fillText(product?"Foto no disponible":"Elegí un producto",w/2,photoTop+photoHeight/2);
+    }
+    const price=$("socialPrice").value.trim()||(product&&product.price!==null?money(product.price):"");
+    let textY=photoTop+photoHeight+(story?115:105);
+    if(product){ctx.fillStyle="#633b4b";ctx.font="bold 58px Georgia";ctx.fillText(product.name,w/2,textY);textY+=story?85:72;}
+    if(price){ctx.fillStyle="#a94f70";ctx.font="bold 76px Arial";ctx.fillText(price,w/2,textY);textY+=story?100:85;}
+    ctx.fillStyle="#76515e";ctx.font="40px Arial";
+    wrap(ctx,$("socialMessage").value.trim(),w-160,2).forEach((line,i)=>ctx.fillText(line,w/2,textY+i*52));
+    const cta=$("socialCta").value.trim();
+    ctx.fillStyle="#9b5945";rounded(ctx,190,h-(story?300:205),w-380,story?112:94,48);
+    ctx.fillStyle="#fff";ctx.font="bold 42px Arial";ctx.fillText(cta||"¡Hacé tu pedido!",w/2,h-(story?226:143));
+    ctx.fillStyle="#8b4f61";ctx.font="30px Arial";ctx.fillText("Gracias por elegirnos ♡",w/2,h-(story?125:105));
+  }
+  function updateDesigner(){
+    const product=selectedProduct("socialProduct");
+    designerImage=null;
+    if(product&&imageUrl(product)){
+      const img=new Image();img.crossOrigin="anonymous";
+      img.onload=()=>{designerImage=img;drawSocial();$("socialMessage").textContent="Vista previa lista. Podés descargarla en PNG.";};
+      img.onerror=()=>{drawSocial();$("socialMessage").textContent="No se pudo cargar la foto; podés usar el diseño igualmente.";};
+      img.src=imageUrl(product);
+    }else{drawSocial();$("socialMessage").textContent=product?"Este producto no tiene foto cargada; podés usar el diseño igualmente.":"Elegí un producto para comenzar.";}
+    if(product&&product.price!==null&&product.price!==undefined&&!$("socialPrice").value.trim())$("socialPrice").value=money(product.price);
+  }
+  $("priceSimProduct").addEventListener("change",()=>{const p=selectedProduct("priceSimProduct");if(p){$("priceSimCost").value=p.cost??"";}calculatePrices();});
+  ["priceSimCost","priceSimPackaging","priceSimExtra","priceSimMargin","priceSimManual"].forEach(id=>$(id).addEventListener("input",calculatePrices));
+  $("promoProduct").addEventListener("change",()=>{const p=selectedProduct("promoProduct");if(p){$("promoPrice").value=p.price??"";$("promoCost").value=p.cost??"";}calculatePromos();});
+  ["promoPrice","promoCost","promoQuantity","promoDiscount","promoFixed"].forEach(id=>$(id).addEventListener("input",calculatePromos));
+  $("socialProduct").addEventListener("change",updateDesigner);
+  ["socialFormat","socialTitle","socialPrice","socialMessage","socialCta"].forEach(id=>$(id).addEventListener("input",drawSocial));
+  $("socialPreviewButton").addEventListener("click",updateDesigner);
+  $("socialDownloadButton").addEventListener("click",()=>{
+    const canvas=$("socialCanvas");
+    try{
+      canvas.toBlob(blob=>{
+        if(!blob){$("socialMessage").textContent="No se pudo generar el PNG. Probá actualizar el diseño.";return;}
+        const url=URL.createObjectURL(blob),a=document.createElement("a");
+        a.href=url;a.download="la-casita-publicacion-"+($("socialFormat").value==="story"?"historia":"cuadrada")+".png";
+        document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+        $("socialMessage").textContent="¡Imagen descargada! Ya podés compartirla.";
+      },"image/png");
+    }catch(error){$("socialMessage").textContent="No se pudo descargar la imagen. Si la foto externa bloquea la exportación, probá con una foto subida al catálogo.";}
+  });
+  $("socialFormat").addEventListener("change",drawSocial);
+  const observer=new MutationObserver(()=>{if(!$("priceSimulatorPanel").classList.contains("section-hidden")||!$("promoComparePanel").classList.contains("section-hidden")||!$("socialDesignerPanel").classList.contains("section-hidden")){if(!products.length)loadProductsForTools();}});
+  observer.observe($("priceSimulatorPanel"),{attributes:true,attributeFilter:["class"]});
+  observer.observe($("promoComparePanel"),{attributes:true,attributeFilter:["class"]});
+  observer.observe($("socialDesignerPanel"),{attributes:true,attributeFilter:["class"]});
+  drawSocial();
+})();
+</script>
+
 </body>
 </html>
