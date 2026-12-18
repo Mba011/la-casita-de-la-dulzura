@@ -825,6 +825,7 @@
     let calendarSelectedDate = localDateKey(new Date());
     let knownOrderIds = null;
     let ordersLoadInFlight = false;
+    let lastFinanceOrderRefresh = 0;
     let adminProductsCache = null;
     let adminProductsCacheAt = 0;
     let adminProductsRequest = null;
@@ -900,7 +901,7 @@
     function showAdminSection(sectionId) {
       if (sectionId === "productsAdminPanel") loadAdminProducts();
       if (sectionId === "couponsAdminPanel") loadCoupons();
-      if (sectionId === "financePanel") loadFinance();
+      if (sectionId === "financePanel") { lastFinanceOrderRefresh = Date.now(); loadFinance(); }
       if (sectionId === "calendarPanel") renderCalendar();
       if (sectionId === "agendaPanel") renderAgenda();
       document.querySelectorAll(".admin-section").forEach(section => {
@@ -2729,7 +2730,10 @@
         allOrders = incomingOrders;
         renderCalendar();
         if (!document.getElementById("agendaPanel").classList.contains("section-hidden")) renderAgenda();
-        if (!document.getElementById("financePanel").classList.contains("section-hidden")) loadFinance();
+        if (!document.getElementById("financePanel").classList.contains("section-hidden") && Date.now() - lastFinanceOrderRefresh >= 60000) {
+          lastFinanceOrderRefresh = Date.now();
+          loadFinance();
+        }
         updatePendingOrdersAlert();
         renderCustomers();
         renderSalesReports();
