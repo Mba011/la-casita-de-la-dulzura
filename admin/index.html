@@ -530,6 +530,7 @@
     #priceSimulatorPanel .stat-card strong,#promoComparePanel .stat-card strong{font-size:clamp(16px,3vw,22px)}
     #socialDesignerPanel canvas{box-shadow:0 4px 16px #633b4b18}
     #socialDesignerPanel .filters-grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+    @media(max-width:520px){#recipeIngredientRows .recipe-ingredient-row{grid-template-columns:minmax(0,1fr) minmax(78px,.65fr)!important}#recipeIngredientRows .recipe-ingredient-row select{grid-column:1}#recipeIngredientRows .recipe-ingredient-row button{grid-column:2;grid-row:2;justify-self:end}}
   </style>
 </head>
 
@@ -673,8 +674,9 @@
         <form id="recipeForm" style="display:grid;gap:8px;padding:12px;background:#fffaf7;border:1px solid #eee1da;border-radius:10px">
           <label for="recipeName">Nombre de la receta</label><input id="recipeName" maxlength="100" required placeholder="Ej.: Bizcochuelo">
           <label for="recipeYield">¿Para cuántas porciones rinde?</label><input id="recipeYield" type="number" min="0.01" step="0.01" required placeholder="Ej.: 10">
-          <label for="recipeIngredients">Ingredientes (uno por línea: nombre; cantidad; unidad)</label>
-          <textarea id="recipeIngredients" rows="6" required placeholder="Harina; 500; g&#10;Azúcar; 250; g&#10;Huevos; 4; unidades" style="width:100%;padding:10px;border:1px solid #d8c8bf;border-radius:8px"></textarea>
+          <label>Ingredientes</label>
+          <div id="recipeIngredientRows" style="display:grid;gap:8px"></div>
+          <button type="button" id="addRecipeIngredient" style="width:auto;justify-self:start;background:#8b6572">＋ Agregar ingrediente</button>
           <button type="submit">Guardar receta</button>
         </form>
         <p id="recipeMessage" class="message" aria-live="polite"></p>
@@ -3556,11 +3558,26 @@
       document.getElementById("packagingMessage").textContent=kitchenToolsCache.packaging.length+" registros de compras.";
     }
     async function deleteKitchenRecord(type,id){try{const response=await fetch("/api/admin/kitchen-tools",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({type,id})});const data=await response.json();if(!response.ok)throw new Error(data.error||"No se pudo eliminar.");await loadKitchenTools();}catch(error){alert(error.message);}}
+    function addRecipeIngredientRow(name="",quantity="",unit="g"){
+      const container=document.getElementById("recipeIngredientRows");
+      const row=document.createElement("div");row.className="recipe-ingredient-row";
+      row.style.cssText="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(75px,.8fr) minmax(105px,1fr) auto;gap:6px;align-items:center";
+      const ingredientName=document.createElement("input");ingredientName.type="text";ingredientName.placeholder="Ingrediente (ej. Harina)";ingredientName.maxLength=80;ingredientName.value=name;ingredientName.required=true;ingredientName.setAttribute("data-ingredient-name","");
+      const ingredientQuantity=document.createElement("input");ingredientQuantity.type="number";ingredientQuantity.min="0.001";ingredientQuantity.step="any";ingredientQuantity.placeholder="Cantidad";ingredientQuantity.value=quantity;ingredientQuantity.required=true;ingredientQuantity.setAttribute("data-ingredient-quantity","");
+      const ingredientUnit=document.createElement("select");ingredientUnit.setAttribute("data-ingredient-unit","");
+      [["g","Gramos (g)"],["kg","Kilos (kg)"],["ml","Mililitros (ml)"],["l","Litros (l)"],["unidad","Unidades"],["cdita","Cucharaditas"],["cda","Cucharadas"],["taza","Tazas"]].forEach(([value,label])=>ingredientUnit.add(new Option(label,value)));
+      ingredientUnit.value=unit;
+      const remove=document.createElement("button");remove.type="button";remove.textContent="✕";remove.title="Quitar ingrediente";remove.setAttribute("aria-label","Quitar ingrediente");remove.style.cssText="width:38px;height:40px;padding:0;margin:0;background:#a65d65";
+      remove.addEventListener("click",()=>{row.remove();if(!container.children.length)addRecipeIngredientRow();});
+      row.append(ingredientName,ingredientQuantity,ingredientUnit,remove);container.appendChild(row);
+    }
+    document.getElementById("addRecipeIngredient").addEventListener("click",()=>addRecipeIngredientRow());
+    addRecipeIngredientRow();addRecipeIngredientRow();addRecipeIngredientRow();
     document.getElementById("recipeForm").addEventListener("submit",async event=>{
       event.preventDefault();const button=event.target.querySelector('button[type="submit"]'),message=document.getElementById("recipeMessage");button.disabled=true;message.textContent="Guardando receta...";
       try{
-        const ingredients=document.getElementById("recipeIngredients").value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{const parts=line.split(";").map(part=>part.trim());return{name:parts[0],quantity:parts[1],unit:parts[2]};});
-        if(!ingredients.length||ingredients.some(item=>!item.name||!item.quantity||!item.unit))throw new Error("Usá una línea por ingrediente con el formato nombre; cantidad; unidad.");
+        const ingredients=[...document.querySelectorAll(".recipe-ingredient-row")].map(row=>({name:row.querySelector("[data-ingredient-name]").value.trim(),quantity:row.querySelector("[data-ingredient-quantity]").value,unit:row.querySelector("[data-ingredient-unit]").value})).filter(item=>item.name||item.quantity);
+        if(!ingredients.length||ingredients.some(item=>!item.name||!item.quantity||Number(item.quantity)<=0||!item.unit))throw new Error("Completá nombre, cantidad y unidad en cada ingrediente.");
         const response=await fetch("/api/admin/kitchen-tools",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"recipe",name:document.getElementById("recipeName").value,yield_quantity:document.getElementById("recipeYield").value,ingredients})});
         const data=await response.json();if(!response.ok)throw new Error(data.error||"No se pudo guardar la receta.");event.target.reset();await loadKitchenTools();message.textContent="¡Receta guardada!";
       }catch(error){message.textContent=error.message;}finally{button.disabled=false;}
