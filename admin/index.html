@@ -814,6 +814,10 @@
             <div><button type="submit">Guardar gasto</button></div>
           </form>
           <p id="financeMessage" class="message" aria-live="polite"></p>
+          <h3>Análisis de gastos 📊</h3>
+          <p class="message">Compará los gastos por categoría y por mes.</p>
+          <div id="expenseAnalysis" class="stats-grid"></div>
+          <div id="expenseCategoryBreakdown"></div>
           <h3>Gastos registrados</h3>
           <div id="expensesList"></div>
         </div>
@@ -1862,7 +1866,35 @@
             await loadAdminProducts();
           } catch (error) { alert(error.message); remove.disabled = false; }
         });
-        card.append(name, price, cost, image, imageFile, imagePreview, description, activeLabel, save, remove);
+        const historyButton = document.createElement("button");
+        historyButton.type = "button";
+        historyButton.textContent = "Ver historial de costos";
+        historyButton.style.background = "#70594d";
+        const historyBox = document.createElement("div");
+        historyBox.style.cssText = "grid-column:1/-1;padding:8px;border:1px solid #eee1da;border-radius:8px;background:#fffaf7;font-size:12px";
+        historyBox.hidden = true;
+        historyButton.addEventListener("click", async () => {
+          historyButton.disabled = true;
+          try {
+            const response = await fetch("/api/admin/cost-history?product_id=" + encodeURIComponent(product.id), {credentials:"same-origin",cache:"no-store"});
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "No se pudo cargar el historial.");
+            historyBox.replaceChildren();
+            if (!(data.history || []).length) {
+              historyBox.textContent = "Todavía no hay cambios de costo registrados. Se guardarán a partir de ahora.";
+            } else {
+              (data.history || []).forEach(entry => {
+                const line = document.createElement("p");
+                line.style.margin = "4px 0";
+                line.textContent = new Date(entry.recorded_at).toLocaleString("es-AR") + " · " + (entry.cost === null ? "Costo sin definir" : money(entry.cost));
+                historyBox.appendChild(line);
+              });
+            }
+            historyBox.hidden = !historyBox.hidden;
+          } catch(error) { alert(error.message); }
+          finally { historyButton.disabled = false; }
+        });
+        card.append(name, price, cost, image, imageFile, imagePreview, description, activeLabel, historyButton, historyBox, save, remove);
         list.appendChild(card);
       });
     }
@@ -2057,6 +2089,40 @@
         addFinanceCard("Gastos registrados hoy", money(expensesTotal));
         addFinanceCard("Saldo del día", money(confirmedToday - expensesTotal));
 
+        const analysis = document.getElementById("expenseAnalysis");
+        const categoryBreakdown = document.getElementById("expenseCategoryBreakdown");
+        if (analysis && categoryBreakdown) {
+          analysis.replaceChildren();
+          categoryBreakdown.replaceChildren();
+          const categoryTotals = new Map();
+          const monthTotals = new Map();
+          expenses.forEach(item => {
+            const amount = Number(item.amount || 0);
+            const category = String(item.category || "Otros");
+            const month = String(item.expense_date || "").slice(0,7);
+            categoryTotals.set(category, (categoryTotals.get(category)||0)+amount);
+            if (month) monthTotals.set(month,(monthTotals.get(month)||0)+amount);
+          });
+          const totalAll = expenses.reduce((sum,item)=>sum+Number(item.amount||0),0);
+          const highest = [...categoryTotals.entries()].sort((a,b)=>b[1]-a[1])[0];
+          const recentMonth = [...monthTotals.entries()].sort((a,b)=>b[0].localeCompare(a[0]))[0];
+          [["Total de gastos",money(totalAll)],["Categoría con más gastos",highest?highest[0]+" · "+money(highest[1]):"Sin datos"],["Último mes registrado",recentMonth?recentMonth[0]+" · "+money(recentMonth[1]):"Sin datos"]].forEach(([label,value])=>{
+            const card=document.createElement("div");card.className="stat-card";
+            const title=document.createElement("span");title.textContent=label;
+            const strong=document.createElement("strong");strong.textContent=value;
+            card.append(title,strong);analysis.appendChild(card);
+          });
+          [...categoryTotals.entries()].sort((a,b)=>b[1]-a[1]).forEach(([category,total])=>{
+            const row=document.createElement("p");row.className="message";
+            row.style.cssText="text-align:left;padding:7px 9px;margin:4px 0;background:#fffaf7;border-radius:8px";
+            row.textContent=category+": "+money(total);categoryBreakdown.appendChild(row);
+          });
+          const monthTitle=document.createElement("h4");monthTitle.textContent="Comparación mensual";categoryBreakdown.appendChild(monthTitle);
+          [...monthTotals.entries()].sort((a,b)=>b[0].localeCompare(a[0])).slice(0,12).forEach(([month,total])=>{
+            const row=document.createElement("p");row.className="message";row.style.textAlign="left";row.textContent=month+": "+money(total);categoryBreakdown.appendChild(row);
+          });
+        }
+
         expensesList.replaceChildren();
         if (!expenses.length) {
           expensesList.textContent = "Todavía no registraste gastos.";
@@ -2083,7 +2149,16 @@
         if (!products.length) {
           profitabilityList.textContent = "Primero agregá tus productos para consultar su rentabilidad.";
         } else {
-          products.slice().sort((a,b) => String(a.name).localeCompare(String(b.name), "es")).forEach(product => {
+          const rankedProducts = products.slice().sort((a,b) => {
+            const profitA = a.price !== null && a.cost !== null && a.price !== undefined && a.cost !== undefined ? (Number(a.price)-Number(a.cost))*(soldTotals.get(String(a.name).trim().toLocaleLowerCase("es-AR"))||0) : -Infinity;
+            const profitB = b.price !== null && b.cost !== null && b.price !== undefined && b.cost !== undefined ? (Number(b.price)-Number(b.cost))*(soldTotals.get(String(b.name).trim().toLocaleLowerCase("es-AR"))||0) : -Infinity;
+            return profitB-profitA;
+          });
+          const rankingTitle = document.createElement("p");
+          rankingTitle.className = "message";
+          rankingTitle.textContent = "Ranking ordenado por ganancia estimada acumulada en pedidos entregados.";
+          profitabilityList.appendChild(rankingTitle);
+          rankedProducts.forEach(product => {
             const row = document.createElement("article");
             row.className = "order";
             row.style.cssText = "padding:10px 12px;margin:8px 0;border-left-width:3px";
