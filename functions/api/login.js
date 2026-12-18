@@ -70,8 +70,9 @@ export async function onRequestPost({ request, env }) {
       { success: true },
       {
         headers: {
+          "Cache-Control": "no-store",
           "Set-Cookie":
-            `admin_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800`
+            `admin_session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`
         }
       }
     );
