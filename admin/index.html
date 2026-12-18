@@ -2907,5 +2907,37 @@ document.getElementById("enableNotifications")
 
    checkSession();
   </script>
+
+  <script>
+    // Controles de respaldo del menú, independientes del resto del panel.
+    (() => {
+      const sidebar = document.getElementById("adminSidebar");
+      const shade = document.getElementById("sidebarShade");
+      const toggle = document.getElementById("menuToggle");
+      const close = document.getElementById("menuClose");
+      if (!sidebar || !shade || !toggle || !close) return;
+      const setOpen = (open) => {
+        sidebar.classList.toggle("open", open);
+        shade.classList.toggle("open", open);
+        toggle.setAttribute("aria-expanded", String(open));
+      };
+      toggle.addEventListener("click", () => setOpen(!sidebar.classList.contains("open")));
+      close.addEventListener("click", () => setOpen(false));
+      shade.addEventListener("click", () => setOpen(false));
+      document.querySelectorAll(".nav-link[data-section]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const sectionId = button.dataset.section;
+          document.querySelectorAll(".admin-section").forEach((section) => {
+            section.classList.toggle("section-hidden", section.id !== sectionId);
+          });
+          document.querySelectorAll(".nav-link[data-section]").forEach((item) => {
+            item.classList.toggle("active", item === button);
+          });
+          setOpen(false);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
