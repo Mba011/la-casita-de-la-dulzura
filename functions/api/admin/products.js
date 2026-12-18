@@ -31,6 +31,13 @@ async function ensureProductsTable(DB) {
     sort_order INTEGER NOT NULL DEFAULT 0,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
   )`).run();
+  await DB.prepare(`CREATE TABLE IF NOT EXISTS product_cost_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL,
+    product_name TEXT NOT NULL,
+    cost INTEGER,
+    recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`).run();
   const columns = await DB.prepare("PRAGMA table_info(products)").all();
   if (!(columns.results || []).some(column => column.name === "cost")) {
     await DB.prepare("ALTER TABLE products ADD COLUMN cost INTEGER").run();
@@ -77,8 +84,10 @@ export async function onRequestPost({ request, env }) {
     const product = validProduct(await request.json());
     if (!product) return Response.json({ error: "Revisá el nombre, precio, descripción y foto." }, { status: 400 });
     const max = await env.DB.prepare("SELECT COALESCE(MAX(sort_order),-1)+1 AS next FROM products").first();
-    await env.DB.prepare("INSERT INTO products (name,description,price,cost,image,sort_order) VALUES (?,?,?,?,?,?)")
+    const inserted = await env.DB.prepare("INSERT INTO products (name,description,price,cost,image,sort_order) VALUES (?,?,?,?,?,?)")
       .bind(product.name,product.description,product.price,product.cost,product.image,Number(max.next)).run();
+    const id = inserted.meta.last_row_id;
+    if (product.cost !== null) await env.DB.prepare("INSERT INTO product_cost_history (product_id,product_name,cost) VALUES (?,?,?)").bind(id,product.name,product.cost).run();
     return Response.json({ success: true });
   } catch (error) {
     return Response.json({ error: String(error).includes("UNIQUE") ? "Ya existe un producto con ese nombre." : "No se pudo guardar el producto." }, { status: 400 });
@@ -93,9 +102,14 @@ export async function onRequestPut({ request, env }) {
     const id = Number(body.id);
     const product = validProduct(body);
     if (!Number.isInteger(id) || id < 1 || !product) return Response.json({ error: "Revisá los datos del producto." }, { status: 400 });
+    const previous = await env.DB.prepare("SELECT name,cost FROM products WHERE id=?").bind(id).first();
+    if (!previous) return Response.json({ error: "Producto no encontrado." }, { status: 404 });
     const result = await env.DB.prepare("UPDATE products SET name=?,description=?,price=?,cost=?,image=?,active=? WHERE id=?")
       .bind(product.name,product.description,product.price,product.cost,product.image,body.active === false ? 0 : 1,id).run();
     if (!result.meta.changes) return Response.json({ error: "Producto no encontrado." }, { status: 404 });
+    if (String(previous.cost ?? "") !== String(product.cost ?? "")) {
+      await env.DB.prepare("INSERT INTO product_cost_history (product_id,product_name,cost) VALUES (?,?,?)").bind(id,product.name,product.cost).run();
+    }
     return Response.json({ success: true });
   } catch (error) {
     return Response.json({ error: String(error).includes("UNIQUE") ? "Ya existe un producto con ese nombre." : "No se pudo actualizar el producto." }, { status: 400 });
