@@ -823,6 +823,7 @@
     let allOrders = [];
     let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     let calendarSelectedDate = localDateKey(new Date());
+    let calendarOrdersByDate = new Map();
     let knownOrderIds = null;
     let ordersLoadInFlight = false;
     let statsLoadInFlight = false;
@@ -2655,12 +2656,12 @@
       const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const today = localDateKey(new Date());
-      const ordersByDate = new Map();
+      calendarOrdersByDate = new Map();
       allOrders.forEach(order => {
         const date = orderCalendarDate(order);
         if (!date) return;
-        if (!ordersByDate.has(date)) ordersByDate.set(date, []);
-        ordersByDate.get(date).push(order);
+        if (!calendarOrdersByDate.has(date)) calendarOrdersByDate.set(date, []);
+        calendarOrdersByDate.get(date).push(order);
       });
       for (let i = 0; i < firstWeekday; i++) {
         const blank = document.createElement("div");
@@ -2668,7 +2669,7 @@
       }
       for (let day = 1; day <= daysInMonth; day++) {
         const date = localDateKey(new Date(year, month, day));
-        const dayOrders = ordersByDate.get(date) || [];
+        const dayOrders = calendarOrdersByDate.get(date) || [];
         const delivered = dayOrders.filter(order => (order.status || "pending") === "delivered").length;
         const button = document.createElement("button");
         button.type = "button";
@@ -2698,7 +2699,7 @@
       if (!container) return;
       const date = calendarSelectedDate;
       document.getElementById("calendarDayTitle").textContent = "Pedidos del " + new Date(date + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
-      const scheduled = allOrders.filter(order => orderCalendarDate(order) === date).sort((a,b) => String(a.delivery_time || "").localeCompare(String(b.delivery_time || "")));
+      const scheduled = (calendarOrdersByDate.get(date) || []).slice().sort((a,b) => String(a.delivery_time || "").localeCompare(String(b.delivery_time || "")));
       container.replaceChildren();
       if (!scheduled.length) { const empty = document.createElement("p"); empty.className = "message"; empty.textContent = "No hay pedidos programados para este día."; container.appendChild(empty); return; }
       scheduled.forEach(order => {
