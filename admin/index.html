@@ -2916,6 +2916,72 @@ document.getElementById("enableNotifications")
         shade.classList.toggle("open", open);
         toggle.setAttribute("aria-expanded", String(open));
       };
+
+      const loadBackupStats = async () => {
+        const message = document.getElementById("statsMessage");
+        const grid = document.getElementById("statsGrid");
+        const topProducts = document.getElementById("topProducts");
+        if (!message || !grid || !topProducts) return;
+        message.textContent = "Cargando estadísticas...";
+        grid.replaceChildren();
+        try {
+          const response = await fetch("/api/admin/stats", {
+            credentials: "same-origin",
+            cache: "no-store"
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            throw new Error(result.error || ("La API respondió HTTP " + response.status));
+          }
+          const stats = result.stats;
+          if (!stats) throw new Error("La respuesta no contiene estadísticas.");
+          const money = value => new Intl.NumberFormat("es-AR", {
+            style: "currency", currency: "ARS", maximumFractionDigits: 0
+          }).format(Number(value) || 0);
+          const cards = [
+            ["Ventas de hoy", money(stats.sales_today)],
+            ["Pedidos de hoy", stats.orders_today],
+            ["Ventas de esta semana", money(stats.sales_week)],
+            ["Pedidos de esta semana", stats.orders_week],
+            ["Ventas de este mes", money(stats.sales_month)],
+            ["Pedidos de este mes", stats.orders_month],
+            ["Pedidos totales", stats.total_orders],
+            ["Pendientes", stats.pending_orders],
+            ["Aceptados", stats.accepted_orders],
+            ["Entregados", stats.delivered_orders],
+            ["Rechazados", stats.rejected_orders],
+            ["Ventas entregadas históricas", money(stats.delivered_sales)],
+            ["Pagos confirmados", money(stats.confirmed_payments)],
+            ["Opiniones", stats.review_count],
+            ["Calificación promedio", (Number(stats.average_rating) || 0).toFixed(1) + " / 5 ⭐"]
+          ];
+          cards.forEach(([label, value]) => {
+            const card = document.createElement("div");
+            card.className = "stat-card";
+            const title = document.createElement("span");
+            title.textContent = label;
+            const number = document.createElement("strong");
+            number.textContent = value ?? "0";
+            card.append(title, number);
+            grid.appendChild(card);
+          });
+          topProducts.replaceChildren();
+          if (Array.isArray(stats.top_products) && stats.top_products.length) {
+            stats.top_products.forEach((product, index) => {
+              const line = document.createElement("p");
+              line.style.margin = "9px 0";
+              line.textContent = (index + 1) + ". " + product.name + " — " + product.quantity + " vendidos";
+              topProducts.appendChild(line);
+            });
+          } else {
+            topProducts.textContent = "Todavía no hay ventas entregadas para mostrar.";
+          }
+          message.textContent = "Datos actualizados.";
+        } catch (error) {
+          message.textContent = "No se pudieron cargar las estadísticas: " + (error.message || "Error desconocido.");
+        }
+      };
+
       toggle.addEventListener("click", () => setOpen(!sidebar.classList.contains("open")));
       close.addEventListener("click", () => setOpen(false));
       shade.addEventListener("click", () => setOpen(false));
@@ -2930,8 +2996,14 @@ document.getElementById("enableNotifications")
           });
           setOpen(false);
           window.scrollTo({ top: 0, behavior: "smooth" });
+          if (sectionId === "statsPanel") loadBackupStats();
         });
       });
+      fetch("/api/session", { credentials: "same-origin", cache: "no-store" })
+        .then(response => {
+          if (response.ok) loadBackupStats();
+        })
+        .catch(() => {});
     })();
   </script>
 </body>
