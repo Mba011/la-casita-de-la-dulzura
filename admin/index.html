@@ -825,6 +825,7 @@
     let calendarSelectedDate = localDateKey(new Date());
     let knownOrderIds = null;
     let ordersLoadInFlight = false;
+    let statsLoadInFlight = false;
     let lastFinanceOrderRefresh = 0;
     let adminProductsCache = null;
     let adminProductsCacheAt = 0;
@@ -1948,6 +1949,8 @@
     });
 
     async function loadStats() {
+      if (statsLoadInFlight) return;
+      statsLoadInFlight = true;
       const message = document.getElementById("statsMessage");
       const grid = document.getElementById("statsGrid");
       message.textContent = "Actualizando estadísticas...";
@@ -2015,6 +2018,8 @@
         message.textContent = "Datos actualizados.";
       } catch (error) {
         message.textContent = error.message || "No se pudieron cargar las estadísticas.";
+      } finally {
+        statsLoadInFlight = false;
       }
     }
 
