@@ -2637,13 +2637,20 @@
       const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const today = localDateKey(new Date());
+      const ordersByDate = new Map();
+      allOrders.forEach(order => {
+        const date = orderCalendarDate(order);
+        if (!date) return;
+        if (!ordersByDate.has(date)) ordersByDate.set(date, []);
+        ordersByDate.get(date).push(order);
+      });
       for (let i = 0; i < firstWeekday; i++) {
         const blank = document.createElement("div");
         grid.appendChild(blank);
       }
       for (let day = 1; day <= daysInMonth; day++) {
         const date = localDateKey(new Date(year, month, day));
-        const dayOrders = allOrders.filter(order => orderCalendarDate(order) === date);
+        const dayOrders = ordersByDate.get(date) || [];
         const delivered = dayOrders.filter(order => (order.status || "pending") === "delivered").length;
         const button = document.createElement("button");
         button.type = "button";
