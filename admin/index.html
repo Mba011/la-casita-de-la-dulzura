@@ -2216,8 +2216,19 @@
         const date = new Date(raw.replace(" ", "T") + (raw.includes("Z") ? "" : "Z"));
         return { order, date, validDate: !Number.isNaN(date.getTime()) };
       });
+      let directSales = [];
+      try {
+        const salesResponse = await fetch("/api/admin/direct-sales", { credentials: "same-origin" });
+        const salesData = await salesResponse.json();
+        if (salesResponse.ok) directSales = salesData.sales || [];
+      } catch {}
+      const inPeriodDirectSales = directSales.filter(sale => {
+        const date = new Date(String(sale.sale_date || "") + "T12:00:00");
+        return !Number.isNaN(date.getTime()) && date >= start && date <= now;
+      });
+      const directRevenue = inPeriodDirectSales.reduce((sum,sale) => sum + Number(sale.amount || 0),0);
       const delivered = [];
-      let revenue = 0;
+      let revenue = directRevenue;
       let count = 0;
       ordersWithDates.forEach(entry => {
         if ((entry.order.status || "pending") !== "delivered" ||
@@ -2230,8 +2241,9 @@
       summary.replaceChildren();
 
       [
-        ["Ingresos", money(revenue)],
-        ["Pedidos entregados", count],
+        ["Ingresos totales", money(revenue)],
+        ["Ventas presenciales", money(directRevenue)],
+        ["Pedidos web entregados", count],
         ["Promedio por pedido", money(count ? revenue / count : 0)]
       ].forEach(([label, value]) => {
         const card = document.createElement("div");
@@ -2272,6 +2284,11 @@
         const previousEnd = new Date(start.getTime() - 1);
         let previousRevenue = 0;
         let previousCount = 0;
+        const previousDirectRevenue = directSales.filter(sale => {
+          const date = new Date(String(sale.sale_date || "") + "T12:00:00");
+          return !Number.isNaN(date.getTime()) && date >= previousStart && date <= previousEnd;
+        }).reduce((sum,sale) => sum + Number(sale.amount || 0),0);
+        previousRevenue += previousDirectRevenue;
         ordersWithDates.forEach(entry => {
           if ((entry.order.status || "pending") !== "delivered" ||
               !entry.validDate || entry.date < previousStart || entry.date > previousEnd) return;
