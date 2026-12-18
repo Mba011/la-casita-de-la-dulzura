@@ -747,6 +747,52 @@
     const password = document.getElementById("password");
     const loginButton = document.getElementById("loginButton");
     const loginMessage = document.getElementById("loginMessage");
+
+    // Registrar el inicio de sesión antes de inicializar el resto del panel.
+    loginForm.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      loginButton.disabled = true;
+      loginMessage.textContent = "Comprobando contraseña...";
+
+      try {
+        const response = await fetch("/api/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            password: password.value
+          })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.error || "Contraseña incorrecta."
+          );
+        }
+
+        // Confirmar que el navegador guardó la cookie antes de abrir el panel.
+        const sessionCheck = await fetch("/api/session", {
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+        if (!sessionCheck.ok) {
+          throw new Error("La contraseña fue aceptada, pero el navegador no guardó la sesión. Probá recargar la página y volver a ingresar.");
+        }
+
+        password.value = "";
+        showDashboard();
+
+      } catch (error) {
+        loginMessage.textContent = error.message;
+      } finally {
+        loginButton.disabled = false;
+      }
+    });
     const ordersMessage = document.getElementById("ordersMessage");
     const ordersList = document.getElementById("ordersList");
     let allOrders = [];
@@ -909,50 +955,7 @@
       }
     }
 
-    loginForm.addEventListener("submit", async event => {
-      event.preventDefault();
 
-      loginButton.disabled = true;
-      loginMessage.textContent = "Comprobando contraseña...";
-
-      try {
-        const response = await fetch("/api/login", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            password: password.value
-          })
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            result.error || "Contraseña incorrecta."
-          );
-        }
-
-        // Confirmar que el navegador guardó la cookie antes de abrir el panel.
-        const sessionCheck = await fetch("/api/session", {
-          credentials: "same-origin",
-          cache: "no-store"
-        });
-        if (!sessionCheck.ok) {
-          throw new Error("La contraseña fue aceptada, pero el navegador no guardó la sesión. Probá recargar la página y volver a ingresar.");
-        }
-
-        password.value = "";
-        showDashboard();
-
-      } catch (error) {
-        loginMessage.textContent = error.message;
-      } finally {
-        loginButton.disabled = false;
-      }
-    });
 
     function addText(parent, tag, content) {
       const element = document.createElement(tag);
