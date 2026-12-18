@@ -2329,30 +2329,35 @@
         summary.textContent = "Ver ficha completa e historial (" + customer.orders.length + ")";
         history.appendChild(summary);
 
-        customer.orders
-          .slice()
-          .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
-          .forEach(order => {
-            const entry = document.createElement("div");
-            entry.style.cssText = "padding:8px 0;border-top:1px solid #eee1da";
-            addText(entry, "strong", "Pedido #" + order.id + " · " + money(order.total));
-            addText(entry, "p", "Fecha: " + (order.created_at || "Sin dato") + " · Estado: " + (statusLabels[order.status || "pending"] || order.status || "Pendiente"));
-            if (order.delivery_date || order.delivery_time) {
-              addText(entry, "p", "Entrega: " + [order.delivery_date, order.delivery_time].filter(Boolean).join(" · "));
-            }
-            if (order.fulfillment) addText(entry, "p", "Modalidad: " + (String(order.fulfillment).toLowerCase() === "delivery" ? "Delivery" : "Retiro"));
-            if (order.address) addText(entry, "p", "Dirección: " + order.address);
-            let items = [];
-            try { items = JSON.parse(order.items_json || "[]"); } catch {}
-            if (Array.isArray(items) && items.length) {
-              const itemNames = items.map(item => {
-                if (typeof item === "string") return item;
-                return (item.name || item.product_name || "Producto") + " x" + (item.quantity || item.qty || 1);
-              });
-              addText(entry, "p", "Productos: " + itemNames.join(", "));
-            }
-            history.appendChild(entry);
-          });
+        let historyRendered = false;
+        history.addEventListener("toggle", () => {
+          if (!history.open || historyRendered) return;
+          historyRendered = true;
+          customer.orders
+            .slice()
+            .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
+            .forEach(order => {
+              const entry = document.createElement("div");
+              entry.style.cssText = "padding:8px 0;border-top:1px solid #eee1da";
+              addText(entry, "strong", "Pedido #" + order.id + " · " + money(order.total));
+              addText(entry, "p", "Fecha: " + (order.created_at || "Sin dato") + " · Estado: " + (statusLabels[order.status || "pending"] || order.status || "Pendiente"));
+              if (order.delivery_date || order.delivery_time) {
+                addText(entry, "p", "Entrega: " + [order.delivery_date, order.delivery_time].filter(Boolean).join(" · "));
+              }
+              if (order.fulfillment) addText(entry, "p", "Modalidad: " + (String(order.fulfillment).toLowerCase() === "delivery" ? "Delivery" : "Retiro"));
+              if (order.address) addText(entry, "p", "Dirección: " + order.address);
+              let items = [];
+              try { items = JSON.parse(order.items_json || "[]"); } catch {}
+              if (Array.isArray(items) && items.length) {
+                const itemNames = items.map(item => {
+                  if (typeof item === "string") return item;
+                  return (item.name || item.product_name || "Producto") + " x" + (item.quantity || item.qty || 1);
+                });
+                addText(entry, "p", "Productos: " + itemNames.join(", "));
+              }
+              history.appendChild(entry);
+            });
+        });
         card.appendChild(history);
 
         if (customer.phone) {
