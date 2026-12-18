@@ -904,6 +904,8 @@
       if (sectionId === "financePanel") { lastFinanceOrderRefresh = Date.now(); loadFinance(); }
       if (sectionId === "calendarPanel") renderCalendar();
       if (sectionId === "agendaPanel") renderAgenda();
+      if (sectionId === "customersPanel") renderCustomers();
+      if (sectionId === "salesReportsPanel") renderSalesReports();
       document.querySelectorAll(".admin-section").forEach(section => {
         section.classList.toggle("section-hidden", section.id !== sectionId);
       });
@@ -2735,8 +2737,8 @@
           loadFinance();
         }
         updatePendingOrdersAlert();
-        renderCustomers();
-        renderSalesReports();
+        if (!document.getElementById("customersPanel").classList.contains("section-hidden")) renderCustomers();
+        if (!document.getElementById("salesReportsPanel").classList.contains("section-hidden")) renderSalesReports();
         updateFilterDateLimits();
         const newCount = Number(ordersMessage.dataset.newOrders || 0);
         ordersMessage.textContent = newCount
