@@ -2764,7 +2764,8 @@
       if (!container) return;
       const date = calendarSelectedDate;
       document.getElementById("calendarDayTitle").textContent = "Pedidos del " + new Date(date + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
-      const scheduled = (calendarOrdersByDate.get(date) || []).slice().sort((a,b) => String(a.delivery_time || "").localeCompare(String(b.delivery_time || "")));
+      const scheduled = (calendarOrdersByDate.get(date) || []).slice();
+      scheduled.sort((a,b) => String(a.delivery_time || "").localeCompare(String(b.delivery_time || "")));
       container.replaceChildren();
       if (!scheduled.length) { const empty = document.createElement("p"); empty.className = "message"; empty.textContent = "No hay pedidos programados para este día."; container.appendChild(empty); return; }
       scheduled.forEach(order => {
