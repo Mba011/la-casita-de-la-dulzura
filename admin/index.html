@@ -1105,10 +1105,10 @@
 
     function setSectionTab(group, tabName, validTabs, selector) {
       const selected = validTabs.includes(tabName) ? tabName : validTabs[0];
-      document.querySelectorAll("[" + selector + "-view]").forEach(view => {
+      document.querySelectorAll("[data-" + selector + "-view]").forEach(view => {
         view.hidden = view.dataset[selector + "View"] !== selected;
       });
-      document.querySelectorAll("[" + selector + "-tab]").forEach(button => {
+      document.querySelectorAll("[data-" + selector + "-tab]").forEach(button => {
         const active = button.dataset[selector + "Tab"] === selected;
         button.classList.toggle("active", active);
         button.setAttribute("aria-selected", String(active));
