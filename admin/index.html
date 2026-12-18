@@ -1423,7 +1423,7 @@
 
     async function compressProductImage(file) {
       // Reducir peso y dimensiones antes de subir, manteniendo buena calidad.
-      if (!file || !/^image\\/(jpeg|png|webp)$/.test(file.type) || typeof createImageBitmap !== "function") return file;
+      if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || typeof createImageBitmap !== "function") return file;
       let bitmap;
       try {
         bitmap = await createImageBitmap(file);
