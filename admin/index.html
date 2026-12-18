@@ -2768,6 +2768,7 @@
       scheduled.sort((a,b) => String(a.delivery_time || "").localeCompare(String(b.delivery_time || "")));
       container.replaceChildren();
       if (!scheduled.length) { const empty = document.createElement("p"); empty.className = "message"; empty.textContent = "No hay pedidos programados para este día."; container.appendChild(empty); return; }
+      const labels = { pending:"Pendiente", accepted:"Aceptado", preparing:"En preparación", out_for_delivery:"En camino", ready_for_pickup:"Listo para retirar", delivered:"Entregado", rejected:"Rechazado" };
       scheduled.forEach(order => {
         const delivered = (order.status || "pending") === "delivered";
         const card = document.createElement("article");
@@ -2776,7 +2777,6 @@
         heading.textContent = (order.delivery_time ? order.delivery_time + " · " : "") + "Pedido #" + order.id;
         const status = document.createElement("span");
         status.className = "calendar-status" + (delivered ? " done" : "");
-        const labels = { pending:"Pendiente", accepted:"Aceptado", preparing:"En preparación", out_for_delivery:"En camino", ready_for_pickup:"Listo para retirar", delivered:"Entregado", rejected:"Rechazado" };
         status.textContent = labels[order.status || "pending"] || order.status || "Pendiente";
         heading.appendChild(status);
         const customer = document.createElement("p"); customer.textContent = "Cliente: " + (order.customer_name || "Sin nombre");
