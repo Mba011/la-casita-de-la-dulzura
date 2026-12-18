@@ -4258,8 +4258,8 @@ document.getElementById("enableNotifications")
     const product=selectedProduct("socialProduct");
     const title=$("socialTitle").value.trim()||"¡Algo rico para disfrutar!";
     ctx.fillStyle="#633b4b";ctx.font="bold 64px Georgia";
-    wrap(ctx,title,w-150,2).forEach((line,i)=>ctx.fillText(line,w/2,(story?330:255)+i*76));
-    const photoTop=story?470:355,photoHeight=story?760:390,photoWidth=story?790:760;
+    wrap(ctx,title,w-150,2).forEach((line,i)=>ctx.fillText(line,w/2,(story?330:210)+i*76));
+    const photoTop=story?470:290,photoHeight=story?760:340,photoWidth=story?790:760;
     ctx.fillStyle="#fff";rounded(ctx,(w-photoWidth)/2,photoTop,photoWidth,photoHeight,38);
     if(designerImage){
       ctx.save();ctx.beginPath();ctx.roundRect((w-photoWidth)/2+12,photoTop+12,photoWidth-24,photoHeight-24,28);ctx.clip();
@@ -4271,11 +4271,11 @@ document.getElementById("enableNotifications")
       ctx.fillStyle="#b77b8c";ctx.font="bold 58px Arial";ctx.fillText(product?"Foto no disponible":"Elegí un producto",w/2,photoTop+photoHeight/2);
     }
     const price=$("socialPrice").value.trim()||(product&&product.price!==null?money(product.price):"");
-    let textY=photoTop+photoHeight+(story?115:105);
-    if(product){ctx.fillStyle="#633b4b";ctx.font="bold 58px Georgia";ctx.fillText(product.name,w/2,textY);textY+=story?85:72;}
-    if(price){ctx.fillStyle="#a94f70";ctx.font="bold 76px Arial";ctx.fillText(price,w/2,textY);textY+=story?100:85;}
+    let textY=photoTop+photoHeight+(story?115:60);
+    if(product){ctx.fillStyle="#633b4b";ctx.font="bold 58px Georgia";ctx.fillText(product.name,w/2,textY);textY+=story?85:70;}
+    if(price){ctx.fillStyle="#a94f70";ctx.font="bold 76px Arial";ctx.fillText(price,w/2,textY);textY+=story?100:65;}
     ctx.fillStyle="#76515e";ctx.font="40px Arial";
-    wrap(ctx,$("socialMessage").value.trim(),w-160,2).forEach((line,i)=>ctx.fillText(line,w/2,textY+i*52));
+    wrap(ctx,$("socialMessage").value.trim(),w-160,story?2:1).forEach((line,i)=>ctx.fillText(line,w/2,textY+i*(story?52:40)));
     const cta=$("socialCta").value.trim();
     ctx.fillStyle="#9b5945";rounded(ctx,190,h-(story?300:205),w-380,story?112:94,48);
     ctx.fillStyle="#fff";ctx.font="bold 42px Arial";ctx.fillText(cta||"¡Hacé tu pedido!",w/2,h-(story?226:143));
@@ -4290,13 +4290,12 @@ document.getElementById("enableNotifications")
       img.onerror=()=>{drawSocial();$("socialMessage").textContent="No se pudo cargar la foto; podés usar el diseño igualmente.";};
       img.src=imageUrl(product);
     }else{drawSocial();$("socialMessage").textContent=product?"Este producto no tiene foto cargada; podés usar el diseño igualmente.":"Elegí un producto para comenzar.";}
-    if(product&&product.price!==null&&product.price!==undefined&&!$("socialPrice").value.trim())$("socialPrice").value=money(product.price);
   }
   $("priceSimProduct").addEventListener("change",()=>{const p=selectedProduct("priceSimProduct");if(p){$("priceSimCost").value=p.cost??"";}calculatePrices();});
   ["priceSimCost","priceSimPackaging","priceSimExtra","priceSimMargin","priceSimManual"].forEach(id=>$(id).addEventListener("input",calculatePrices));
   $("promoProduct").addEventListener("change",()=>{const p=selectedProduct("promoProduct");if(p){$("promoPrice").value=p.price??"";$("promoCost").value=p.cost??"";}calculatePromos();});
   ["promoPrice","promoCost","promoQuantity","promoDiscount","promoFixed"].forEach(id=>$(id).addEventListener("input",calculatePromos));
-  $("socialProduct").addEventListener("change",updateDesigner);
+  $("socialProduct").addEventListener("change",()=>{const p=selectedProduct("socialProduct");$("socialPrice").value=p&&p.price!==null?money(p.price):"";updateDesigner();});
   ["socialFormat","socialTitle","socialPrice","socialMessage","socialCta"].forEach(id=>$(id).addEventListener("input",drawSocial));
   $("socialPreviewButton").addEventListener("click",updateDesigner);
   $("socialDownloadButton").addEventListener("click",()=>{
