@@ -2244,10 +2244,12 @@
       allOrders.forEach(order => {
         const phone = String(order.customer_phone || "").replace(/\D/g, "");
         const name = String(order.customer_name || "Cliente sin nombre").trim();
-        const key = phone ? "phone:" + phone : "name:" + name.toLocaleLowerCase("es-AR");
+        const normalizedName = name.toLocaleLowerCase("es-AR");
+        const key = phone ? "phone:" + phone : "name:" + normalizedName;
         if (!customers.has(key)) {
           customers.set(key, {
             name,
+            searchName: normalizedName,
             phone,
             orders: [],
             deliveredSpend: 0,
@@ -2263,14 +2265,17 @@
         }
         if (String(order.created_at || "") > String(customer.latestOrder.created_at || "")) {
           customer.latestOrder = order;
-          if (name) customer.name = name;
+          if (name) {
+            customer.name = name;
+            customer.searchName = normalizedName;
+          }
         }
       });
 
       const phoneQuery = query.replace(/\D/g, "");
       const matches = Array.from(customers.values())
         .filter(customer =>
-          customer.name.toLocaleLowerCase("es-AR").includes(query) ||
+          customer.searchName.includes(query) ||
           (phoneQuery.length > 0 && customer.phone.includes(phoneQuery))
         )
         .sort((a, b) => String(b.latestOrder.created_at || "").localeCompare(String(a.latestOrder.created_at || "")));
