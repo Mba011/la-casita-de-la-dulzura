@@ -484,6 +484,54 @@
       <p class="message" id="loginMessage"></p>
     </section>
 
+    <script>
+      // Login independiente: no depende del JavaScript grande del panel.
+      (() => {
+        const form = document.getElementById("loginForm");
+        const passwordInput = document.getElementById("password");
+        const button = document.getElementById("loginButton");
+        const message = document.getElementById("loginMessage");
+        if (!form || !passwordInput || !button || !message) return;
+
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          button.disabled = true;
+          message.textContent = "Conectando con el panel...";
+
+          try {
+            const response = await fetch("/api/login", {
+              method: "POST",
+              credentials: "same-origin",
+              cache: "no-store",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ password: passwordInput.value })
+            });
+            const raw = await response.text();
+            let result = {};
+            try { result = raw ? JSON.parse(raw) : {}; } catch {}
+            if (!response.ok) {
+              throw new Error(result.error || ("El servidor respondió con error " + response.status + "."));
+            }
+
+            const session = await fetch("/api/session", {
+              credentials: "same-origin",
+              cache: "no-store"
+            });
+            if (!session.ok) {
+              const sessionRaw = await session.text();
+              throw new Error("La contraseña fue recibida, pero la sesión no quedó activa (HTTP " + session.status + "). " + sessionRaw.slice(0, 140));
+            }
+
+            message.textContent = "Acceso confirmado. Abriendo el panel...";
+            window.location.reload();
+          } catch (error) {
+            message.textContent = error.message || "No se pudo iniciar sesión.";
+            button.disabled = false;
+          }
+        });
+      })();
+    </script>
+
     <section id="dashboard" class="hidden">
       <div class="panel admin-topbar">
         <div class="topbar-main">
@@ -754,51 +802,6 @@
     const loginButton = document.getElementById("loginButton");
     const loginMessage = document.getElementById("loginMessage");
 
-    // Registrar el inicio de sesión antes de inicializar el resto del panel.
-    loginForm.addEventListener("submit", async event => {
-      event.preventDefault();
-
-      loginButton.disabled = true;
-      loginMessage.textContent = "Comprobando contraseña...";
-
-      try {
-        const response = await fetch("/api/login", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            password: password.value
-          })
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            result.error || "Contraseña incorrecta."
-          );
-        }
-
-        // Confirmar que el navegador guardó la cookie antes de abrir el panel.
-        const sessionCheck = await fetch("/api/session", {
-          credentials: "same-origin",
-          cache: "no-store"
-        });
-        if (!sessionCheck.ok) {
-          throw new Error("La contraseña fue aceptada, pero el navegador no guardó la sesión. Probá recargar la página y volver a ingresar.");
-        }
-
-        password.value = "";
-        showDashboard();
-
-      } catch (error) {
-        loginMessage.textContent = error.message;
-      } finally {
-        loginButton.disabled = false;
-      }
-    });
     const ordersMessage = document.getElementById("ordersMessage");
     const ordersList = document.getElementById("ordersList");
     let allOrders = [];
