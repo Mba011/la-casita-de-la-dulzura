@@ -38,6 +38,11 @@ async function ensureProductsTable(DB) {
     cost INTEGER,
     recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`).run();
+  await DB.prepare(`INSERT INTO product_cost_history (product_id,product_name,cost)
+    SELECT p.id,p.name,p.cost FROM products p
+    WHERE p.cost IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM product_cost_history h WHERE h.product_id=p.id
+    )`).run();
   const columns = await DB.prepare("PRAGMA table_info(products)").all();
   if (!(columns.results || []).some(column => column.name === "cost")) {
     await DB.prepare("ALTER TABLE products ADD COLUMN cost INTEGER").run();
