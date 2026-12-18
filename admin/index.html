@@ -822,6 +822,8 @@
       menuToggle.setAttribute("aria-expanded", String(open));
     }
     function showAdminSection(sectionId) {
+      if (sectionId === "productsAdminPanel") loadAdminProducts();
+      if (sectionId === "couponsAdminPanel") loadCoupons();
       if (sectionId === "financePanel") loadFinance();
       if (sectionId === "calendarPanel") renderCalendar();
       if (sectionId === "agendaPanel") renderAgenda();
@@ -876,11 +878,9 @@
       document.getElementById("soundMessage").textContent = orderSoundEnabled
         ? "Preferencia guardada. El sonido se habilita al tocar cualquier parte del panel."
         : "";
+      // Cargar primero solo lo esencial; productos, cupones y finanzas se cargan al abrir cada sección.
       loadOrders();
       loadStats();
-      loadAdminProducts();
-      loadCoupons();
-      loadFinance();
       updatePushStatus();
       if (!orderPollStarted) {
         orderPollStarted = true;
@@ -1395,14 +1395,39 @@
       return result.url;
     }
 
+    function showProductImagePreview(file, container, existingUrl = "") {
+      if (container._previewUrl) URL.revokeObjectURL(container._previewUrl);
+      container.replaceChildren();
+      if (!file && !existingUrl) return;
+      const image = document.createElement("img");
+      image.alt = "Vista previa de la foto del producto";
+      image.loading = "lazy";
+      image.style.cssText = "display:block;width:100%;max-width:190px;max-height:150px;object-fit:contain;margin:6px auto;border:1px solid #eadbd4;border-radius:10px;background:#fff;padding:4px";
+      if (file) {
+        container._previewUrl = URL.createObjectURL(file);
+        image.src = container._previewUrl;
+      } else {
+        image.src = existingUrl;
+      }
+      image.onerror = () => { container.textContent = "No se pudo mostrar la vista previa de esta imagen."; };
+      container.appendChild(image);
+    }
+
+    const newProductPreview = document.createElement("div");
+    newProductPreview.id = "newProductImagePreview";
+    newProductPreview.style.cssText = "grid-column:1 / -1;text-align:center";
+    document.getElementById("newProductImageFile").insertAdjacentElement("afterend", newProductPreview);
+    const newProductImageInput = document.getElementById("newProductImage");
+    newProductImageInput.addEventListener("input", () => showProductImagePreview(null, newProductPreview, newProductImageInput.value.trim()));
     preserveProductImageScroll(document.getElementById("newProductImageFile"));
     document.getElementById("newProductImageFile").addEventListener("change", async event => {
       const file = event.target.files?.[0];
       if (!file) return;
+      showProductImagePreview(file, newProductPreview);
       const message = document.getElementById("productsAdminMessage");
-      message.textContent = "Subiendo foto...";
+      message.textContent = "Vista previa lista. Subiendo foto...";
       try {
-        document.getElementById("newProductImage").value = await uploadProductImage(file);
+        newProductImageInput.value = await uploadProductImage(file);
         message.textContent = "Foto subida. Se guardará al agregar el producto.";
       } catch (error) { message.textContent = error.message; }
     });
@@ -1443,14 +1468,19 @@
         const imageFile = document.createElement("input");
         imageFile.type = "file"; imageFile.accept = "image/jpeg,image/png,image/webp";
         imageFile.setAttribute("aria-label", "Subir foto desde el dispositivo");
+        const imagePreview = document.createElement("div");
+        imagePreview.style.cssText = "grid-column:1 / -1;text-align:center";
+        showProductImagePreview(null, imagePreview, product.image || "");
+        image.addEventListener("input", () => showProductImagePreview(null, imagePreview, image.value.trim()));
         preserveProductImageScroll(imageFile);
         imageFile.addEventListener("change", async () => {
           const file = imageFile.files?.[0];
           if (!file) return;
+          showProductImagePreview(file, imagePreview);
           imageFile.disabled = true;
           try {
             image.value = await uploadProductImage(file);
-            alert("Foto subida. Tocá «Guardar cambios» para aplicarla al producto.");
+            alert("Foto subida. Revisá la vista previa y tocá «Guardar cambios» para aplicarla al producto.");
           } catch (error) { alert(error.message); }
           finally { imageFile.disabled = false; imageFile.value = ""; }
         });
@@ -1494,7 +1524,7 @@
             await loadAdminProducts();
           } catch (error) { alert(error.message); remove.disabled = false; }
         });
-        card.append(name, price, cost, image, imageFile, description, activeLabel, save, remove);
+        card.append(name, price, cost, image, imageFile, imagePreview, description, activeLabel, save, remove);
         list.appendChild(card);
       });
     }
