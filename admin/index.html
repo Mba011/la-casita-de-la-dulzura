@@ -1912,9 +1912,9 @@
 
         if (response.status === 401) {
           const authError = await response.json().catch(() => ({}));
-          dashboard.classList.add("hidden");
-          loginPanel.classList.remove("hidden");
-          loginMessage.textContent = authError.error || "El panel rechazó la sesión. Iniciá sesión nuevamente.";
+          message.textContent = "La API de estadísticas rechazó la sesión (401): " +
+            (authError.error || "sin detalle adicional") +
+            ". El panel queda abierto para poder diagnosticarlo.";
           return;
         }
 
@@ -2658,9 +2658,9 @@
 
         if (response.status === 401) {
           const authError = await response.json().catch(() => ({}));
-          dashboard.classList.add("hidden");
-          loginPanel.classList.remove("hidden");
-          loginMessage.textContent = authError.error || "El panel rechazó la sesión. Iniciá sesión nuevamente.";
+          ordersMessage.textContent = "La API de pedidos rechazó la sesión (401): " +
+            (authError.error || "sin detalle adicional") +
+            ". El panel queda abierto para poder diagnosticarlo.";
           return;
         }
 
