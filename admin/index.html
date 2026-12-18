@@ -1878,7 +1878,15 @@
             if (!response.ok) throw new Error(result.error || "No se pudo guardar.");
             invalidateAdminProductsCache();
             await loadAdminProducts();
-            alert("Producto actualizado. La tienda ya puede mostrar los cambios.");
+            const previousCost = product.cost === null || product.cost === undefined || product.cost === "" ? null : Number(product.cost);
+            const updatedCost = cost.value.trim() === "" ? null : Number(cost.value);
+            if (previousCost !== null && updatedCost !== null && updatedCost > previousCost) {
+              const increase = updatedCost - previousCost;
+              const percent = previousCost > 0 ? " (" + ((increase / previousCost) * 100).toFixed(1).replace(".", ",") + "%)" : "";
+              alert("⚠️ AUMENTÓ EL COSTO DE " + product.name + "\n\nAntes: " + money(previousCost) + "\nAhora: " + money(updatedCost) + "\nAumento: " + money(increase) + percent + "\n\nEl cambio quedó guardado en el historial. Revisá si necesitás actualizar el precio de venta.");
+            } else {
+              alert("Producto actualizado. La tienda ya puede mostrar los cambios.");
+            }
           } catch (error) { alert(error.message); save.disabled = false; }
         });
         const remove = document.createElement("button");
