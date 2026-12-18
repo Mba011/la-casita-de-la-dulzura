@@ -1771,9 +1771,25 @@
         renderCollections(payments);
         const today = localBusinessDate();
         const todayExpenses = expenses.filter(item => item.expense_date === today);
-        const todayOrders = allOrders.filter(order => String(order.created_at || "").slice(0,10) === today);
-        const confirmedToday = todayOrders.filter(order => order.payment_status === "paid")
-          .reduce((sum, order) => sum + (Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total || 0)), 0);
+        const costs = new Map(products.map(product => [String(product.name).trim().toLocaleLowerCase("es-AR"), product]));
+        const soldTotals = new Map();
+        let confirmedToday = 0;
+        allOrders.forEach(order => {
+          if (String(order.created_at || "").slice(0,10) === today && order.payment_status === "paid") {
+            confirmedToday += Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total || 0);
+          }
+          if (order.status !== "delivered") return;
+          let items = []; try { items = JSON.parse(order.items_json || "[]"); } catch {}
+          if (!Array.isArray(items)) return;
+          items.forEach(item => {
+            if (!item || typeof item !== "object") return;
+            const name = String(item.name || item.product_name || item.title || "Producto");
+            const quantity = Number(item.quantity ?? item.qty ?? 1);
+            const key = name.trim().toLocaleLowerCase("es-AR");
+            if (!costs.has(key) || !Number.isFinite(quantity) || quantity <= 0) return;
+            soldTotals.set(key, (soldTotals.get(key) || 0) + quantity);
+          });
+        });
         const expensesTotal = todayExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
         summary.replaceChildren();
         const addFinanceCard = (label, value) => {
@@ -1808,20 +1824,6 @@
           });
         }
 
-        const costs = new Map(products.map(product => [String(product.name).trim().toLocaleLowerCase("es-AR"), product]));
-        const soldTotals = new Map();
-        allOrders.filter(order => order.status === "delivered").forEach(order => {
-          let items = []; try { items = JSON.parse(order.items_json || "[]"); } catch {}
-          if (!Array.isArray(items)) return;
-          items.forEach(item => {
-            if (!item || typeof item !== "object") return;
-            const name = String(item.name || item.product_name || item.title || "Producto");
-            const quantity = Number(item.quantity ?? item.qty ?? 1);
-            const key = name.trim().toLocaleLowerCase("es-AR");
-            if (!costs.has(key) || !Number.isFinite(quantity) || quantity <= 0) return;
-            soldTotals.set(key, (soldTotals.get(key) || 0) + quantity);
-          });
-        });
         profitabilityList.replaceChildren();
         if (!products.length) {
           profitabilityList.textContent = "Primero agregá tus productos para consultar su rentabilidad.";
