@@ -1661,9 +1661,10 @@
       summary.replaceChildren();
       list.replaceChildren();
       const today = localBusinessDate();
-      const collectedToday = payments.filter(payment => payment.payment_date === today).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+      let collectedToday = 0;
       const paymentsByOrder = new Map();
       payments.forEach(payment => {
+        if (payment.payment_date === today) collectedToday += Number(payment.amount || 0);
         const key=String(payment.order_id);
         if(!paymentsByOrder.has(key)) paymentsByOrder.set(key,[]);
         paymentsByOrder.get(key).push(payment);
@@ -1677,7 +1678,10 @@
         return 0;
       };
       const pending = allOrders.filter(order => !["rejected","cancelled"].includes(String(order.status || "").toLowerCase()))
-        .map(order => ({ order, received: getReceived(order), remaining: Math.max(0, Number(order.total || 0) - getReceived(order)) }))
+        .map(order => {
+          const received = getReceived(order);
+          return { order, received, remaining: Math.max(0, Number(order.total || 0) - received) };
+        })
         .filter(item => item.remaining > 0)
         .sort((a,b) => Number(b.order.id) - Number(a.order.id));
       const outstanding = pending.reduce((sum,item) => sum + item.remaining, 0);
