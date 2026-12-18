@@ -753,6 +753,8 @@
     let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     let calendarSelectedDate = localDateKey(new Date());
     let knownOrderIds = null;
+    let ordersLoadInFlight = false;
+    let ordersLoadedOnce = false;
     let orderSoundEnabled = false;
     let orderPollStarted = false;
     let audioContext = null;
@@ -2605,8 +2607,10 @@
     document.getElementById("calendarNext").addEventListener("click", () => { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1); calendarSelectedDate = localDateKey(calendarMonth); renderCalendar(); });
 
     async function loadOrders() {
-      ordersMessage.textContent = "Cargando pedidos...";
-      ordersList.replaceChildren();
+      // Evitar consultas simultáneas y no vaciar la lista mientras se actualiza.
+      if (ordersLoadInFlight) return;
+      ordersLoadInFlight = true;
+      if (!ordersLoadedOnce) ordersMessage.textContent = "Cargando pedidos...";
 
       try {
         const response = await fetch("/api/admin/orders", {
@@ -2654,8 +2658,11 @@
         ordersMessage.dataset.newOrders = "0";
         renderFilteredOrders();
 
+        ordersLoadedOnce = true;
       } catch (error) {
         ordersMessage.textContent = error.message;
+      } finally {
+        ordersLoadInFlight = false;
       }
     }
 
