@@ -623,6 +623,7 @@
         <button type="button" class="nav-link" data-section="calendarPanel"><span>🗓️</span> Calendario</button>
         <button type="button" class="nav-link" data-section="agendaPanel"><span>📋</span> Agenda de entregas</button>
         <button type="button" class="nav-link" data-section="productionPlanPanel"><span>👩‍🍳</span> Plan de elaboración</button>
+        <button type="button" class="nav-link" data-section="dayCloseoutPanel"><span>🧾</span> Cierre de jornada</button>
         <button type="button" class="nav-link" data-section="productsAdminPanel"><span>🧁</span> Productos</button>
         <button type="button" class="nav-link" data-section="couponsAdminPanel"><span>🎟️</span> Promociones</button>
         <button type="button" class="nav-link" data-section="customersPanel"><span>👥</span> Clientes</button>
@@ -692,6 +693,18 @@
         <div id="calendarDayOrders"><p class="message">Seleccioná un día para ver sus pedidos.</p></div>
       </section>
 
+
+      <section class="panel admin-section section-hidden" id="dayCloseoutPanel">
+        <h2>Cierre de jornada 🧾</h2>
+        <p class="message">Resumen de ventas entregadas, ventas presenciales y gastos registrados para la fecha elegida. Es un informe: no modifica ni cierra pedidos.</p>
+        <div class="filters-grid">
+          <div><label for="dayCloseoutDate">Fecha</label><input type="date" id="dayCloseoutDate"></div>
+          <div><button type="button" id="refreshDayCloseout">↻ Actualizar resumen</button></div>
+        </div>
+        <p id="dayCloseoutMessage" class="message" aria-live="polite">Elegí una fecha para consultar el resumen.</p>
+        <div id="dayCloseoutSummary" class="stats-grid"></div>
+        <div id="dayCloseoutDetails"></div>
+      </section>
 
       <section class="panel admin-section section-hidden" id="productionPlanPanel">
         <h2>Plan de elaboración 👩‍🍳</h2>
@@ -989,6 +1002,7 @@
       if (sectionId === "calendarPanel") renderCalendar();
       if (sectionId === "agendaPanel") renderAgenda();
       if (sectionId === "productionPlanPanel") renderProductionPlan();
+      if (sectionId === "dayCloseoutPanel") loadDayCloseout();
       if (sectionId === "customersPanel") renderCustomers();
       if (sectionId === "salesReportsPanel") renderSalesReports();
       if (sectionId === "ordersPanel") { updateFilterDateLimits(); renderFilteredOrders(); }
@@ -2797,6 +2811,98 @@
       const date = new Date(parts[0], parts[1] - 1, parts[2] + offset, 12);
       return localDateKey(date);
     }
+    async function loadDayCloseout() {
+      const dateField = document.getElementById("dayCloseoutDate");
+      const message = document.getElementById("dayCloseoutMessage");
+      const summary = document.getElementById("dayCloseoutSummary");
+      const details = document.getElementById("dayCloseoutDetails");
+      if (!dateField || !message || !summary || !details) return;
+      if (!dateField.value) dateField.value = localBusinessDate();
+      const selectedDate = dateField.value;
+      message.textContent = "Calculando resumen...";
+      summary.replaceChildren();
+      details.replaceChildren();
+      try {
+        const responses = await Promise.all([
+          fetch("/api/admin/finance", { credentials: "same-origin" }),
+          fetch("/api/admin/direct-sales", { credentials: "same-origin" })
+        ]);
+        const [expenseData, directData] = await Promise.all(responses.map(response => response.json()));
+        if (!responses[0].ok) throw new Error(expenseData.error || "No se pudieron consultar los gastos.");
+        if (!responses[1].ok) throw new Error(directData.error || "No se pudieron consultar las ventas presenciales.");
+
+        const delivered = allOrders.filter(order =>
+          String(order.status || "").toLowerCase() === "delivered" &&
+          orderCalendarDate(order) === selectedDate
+        );
+        const webSales = delivered.reduce((sum, order) => sum + Number(order.total || 0), 0);
+        const directSales = (directData.sales || []).filter(sale => sale.sale_date === selectedDate);
+        const directTotal = directSales.reduce((sum, sale) => sum + Number(sale.amount || 0), 0);
+        const expenses = (expenseData.expenses || []).filter(expense => expense.expense_date === selectedDate);
+        const expenseTotal = expenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+        const totalSales = webSales + directTotal;
+        const balance = totalSales - expenseTotal;
+        const cards = [
+          ["Pedidos web entregados", String(delivered.length)],
+          ["Ventas de pedidos web", money(webSales)],
+          ["Ventas presenciales (" + directSales.length + ")", money(directTotal)],
+          ["Gastos registrados (" + expenses.length + ")", money(expenseTotal)],
+          ["Resultado bruto del día", money(balance)]
+        ];
+        cards.forEach(([label, value]) => {
+          const card = document.createElement("div");
+          card.className = "stat-card";
+          const title = document.createElement("span");
+          title.textContent = label;
+          const amount = document.createElement("strong");
+          amount.textContent = value;
+          card.append(title, amount);
+          summary.appendChild(card);
+        });
+
+        const heading = document.createElement("h3");
+        heading.textContent = "Detalle del día";
+        details.appendChild(heading);
+        const note = document.createElement("p");
+        note.className = "message";
+        note.textContent = "El resultado es ventas registradas menos gastos anotados; no representa necesariamente efectivo disponible ni contempla costos no cargados.";
+        details.appendChild(note);
+        const addRows = (titleText, rows, getText) => {
+          const title = document.createElement("h4");
+          title.textContent = titleText;
+          details.appendChild(title);
+          if (!rows.length) {
+            const empty = document.createElement("p");
+            empty.className = "message";
+            empty.textContent = "Sin registros para esta fecha.";
+            details.appendChild(empty);
+            return;
+          }
+          rows.forEach(item => {
+            const row = document.createElement("p");
+            row.className = "message";
+            row.style.cssText = "text-align:left;margin:6px 0;padding:8px 10px;border-bottom:1px solid #eadbd3";
+            row.textContent = getText(item);
+            details.appendChild(row);
+          });
+        };
+        addRows("Pedidos web entregados", delivered, order =>
+          "Pedido #" + order.id + " · " + (order.customer_name || "Cliente") + " · " + money(order.total)
+        );
+        addRows("Ventas presenciales", directSales, sale =>
+          sale.description + " · " + sale.payment_method + " · " + money(sale.amount)
+        );
+        addRows("Gastos", expenses, expense =>
+          expense.description + " · " + expense.category + " · " + money(expense.amount)
+        );
+        message.textContent = "Resumen listo para " + selectedDate + ".";
+      } catch (error) {
+        message.textContent = error.message || "No se pudo calcular el cierre de jornada.";
+      }
+    }
+    document.getElementById("dayCloseoutDate").addEventListener("change", loadDayCloseout);
+    document.getElementById("refreshDayCloseout").addEventListener("click", loadDayCloseout);
+
     function renderProductionPlan() {
       const dateField = document.getElementById("productionPlanDate");
       const summary = document.getElementById("productionPlanSummary");
@@ -3063,6 +3169,7 @@
         if (!document.getElementById("calendarPanel").classList.contains("section-hidden")) renderCalendar();
         if (!document.getElementById("agendaPanel").classList.contains("section-hidden")) renderAgenda();
         if (!document.getElementById("productionPlanPanel").classList.contains("section-hidden")) renderProductionPlan();
+        if (!document.getElementById("dayCloseoutPanel").classList.contains("section-hidden")) loadDayCloseout();
         if (!document.getElementById("financePanel").classList.contains("section-hidden") && Date.now() - lastFinanceOrderRefresh >= 60000) {
           lastFinanceOrderRefresh = Date.now();
           loadFinance();
