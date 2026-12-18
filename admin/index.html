@@ -493,6 +493,20 @@
         const message = document.getElementById("loginMessage");
         if (!form || !passwordInput || !button || !message) return;
 
+        // Recuperar visualmente el panel tras la recarga, sin depender del script principal.
+        fetch("/api/session", { credentials: "same-origin", cache: "no-store" })
+          .then((response) => {
+            if (response.ok) {
+              document.getElementById("loginPanel").classList.add("hidden");
+              document.getElementById("dashboard").classList.remove("hidden");
+            } else {
+              message.textContent = "La sesión no se conservó después de recargar (HTTP " + response.status + ").";
+            }
+          })
+          .catch(() => {
+            message.textContent = "No se pudo comprobar la sesión al abrir el panel. Revisá tu conexión e intentá nuevamente.";
+          });
+
         form.addEventListener("submit", async (event) => {
           event.preventDefault();
           button.disabled = true;
