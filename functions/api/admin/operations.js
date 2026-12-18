@@ -63,7 +63,7 @@ export async function onRequestPost({ request, env }) {
     const body = await request.json();
     const type = String(body.type || "");
     const date = String(body.date || "");
-    if (!/^\d{4}-\\d{2}-\\d{2}$/.test(date) || !Number.isFinite(Date.parse(date + "T12:00:00Z"))) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date + "T12:00:00Z"))) {
       return Response.json({ error: "La fecha no es válida." }, { status: 400 });
     }
     if (type === "loss") {
