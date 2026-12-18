@@ -829,6 +829,8 @@
     let statsLoadInFlight = false;
     let couponsLoadInFlight = false;
     let lastFinanceOrderRefresh = 0;
+    let financeLoadInFlight = false;
+    let financeReloadRequested = false;
     let adminProductsCache = null;
     let adminProductsCacheAt = 0;
     let adminProductsRequest = null;
@@ -1756,6 +1758,11 @@
       const profitabilityList = document.getElementById("profitabilityList");
       const message = document.getElementById("financeMessage");
       if (!summary || !expensesList || !profitabilityList) return;
+      if (financeLoadInFlight) {
+        financeReloadRequested = true;
+        return;
+      }
+      financeLoadInFlight = true;
       try {
         const [expenseResponse, collectionsResponse, products] = await Promise.all([
           fetch("/api/admin/finance", { credentials: "same-origin" }),
@@ -1865,6 +1872,12 @@
         message.textContent = "Datos financieros actualizados. Los importes son estimaciones según los costos que cargues.";
       } catch (error) {
         message.textContent = error.message || "No se pudieron cargar los datos financieros.";
+      } finally {
+        financeLoadInFlight = false;
+        if (financeReloadRequested) {
+          financeReloadRequested = false;
+          loadFinance();
+        }
       }
     }
 
