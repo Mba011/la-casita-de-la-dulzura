@@ -30,7 +30,7 @@ export async function onRequestPost({ request, env }) {
     const saleDate = String(body.sale_date || "");
     const notes = String(body.notes || "").trim().slice(0, 500);
     if (!description || !Number.isSafeInteger(amount) || amount <= 0 || amount > 100000000 ||
-        !/^\\d{4}-\\d{2}-\\d{2}$/.test(saleDate) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(saleDate) ||
         !Number.isFinite(Date.parse(saleDate + "T12:00:00Z"))) {
       return Response.json({ error: "Completá el detalle, un importe válido y la fecha." }, { status: 400 });
     }
