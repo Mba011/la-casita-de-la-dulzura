@@ -9,7 +9,7 @@ export async function onRequest(context) {
   const { request, env } = context;
   try {
     const cookie = request.headers.get("Cookie") || "";
-    const match = cookie.match(/(?:^|;\\s*)admin_session=([^;]+)/);
+    const match = cookie.match(/(?:^|;\s*)admin_session=([^;]+)/);
 
     if (!match) {
       return Response.json({ error: "El panel no recibió la cookie de sesión.", code: "missing_cookie" }, { status: 401 });
