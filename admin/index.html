@@ -920,7 +920,7 @@
     function showAdminSection(sectionId) {
       if (sectionId === "productsAdminPanel") loadAdminProducts();
       if (sectionId === "couponsAdminPanel") loadCoupons();
-      if (sectionId === "financePanel") { lastFinanceOrderRefresh = Date.now(); loadFinance(); }
+      if (sectionId === "financePanel") { lastFinanceOrderRefresh = Date.now(); loadFinance(); loadDirectSales(); }
       if (sectionId === "calendarPanel") renderCalendar();
       if (sectionId === "agendaPanel") renderAgenda();
       if (sectionId === "customersPanel") renderCustomers();
