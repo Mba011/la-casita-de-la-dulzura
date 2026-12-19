@@ -1691,10 +1691,11 @@
 
         const messageBox = document.createElement("div");
         messageBox.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px;";
+        const acceptedPreparingMessage = "¡Holaaa! ❤️🍰\\n\\n¡Tenemos buenas noticias! Tu pedido #" + order.id + " fue aceptado y ahora comenzaremos a elaborar tu gustito con mucho amor. 🥰\\n\\n¡Gracias por elegir La Casita de la Dulzura! 💕";
         const statusMessageTemplates = {
           pending: ["Pedido recibido", "Hola " + (order.customer_name || "") + "! Recibimos tu pedido #" + order.id + " en La Casita de la Dulzura. Muchas gracias por elegirnos. En breve te confirmamos los detalles."],
-          accepted: ["Pedido confirmado", "Hola " + (order.customer_name || "") + "! Tu pedido quedó confirmado. ¡Muchas gracias por tu compra!"],
-          preparing: ["En preparación", "Hola " + (order.customer_name || "") + "! Estamos preparando tu pedido. ¡Ya falta menos!"],
+          accepted: ["Pedido aceptado y en preparación", acceptedPreparingMessage],
+          preparing: ["Pedido aceptado y en preparación", acceptedPreparingMessage],
           out_for_delivery: ["Pedido en camino", "Hola " + (order.customer_name || "") + "! Tu pedido está en camino. ¡Muchas gracias por tu compra!"],
           ready_for_pickup: [String(order.fulfillment || "").toLowerCase() === "delivery" ? "Listo para entregar" : "Listo para retirar",
             "Hola " + (order.customer_name || "") + "! Tu pedido ya está listo. " + (String(order.fulfillment || "").toLowerCase() === "delivery" ? "En breve coordinaremos la entrega." : "Podés pasar a retirarlo en el horario acordado.")],
@@ -1703,10 +1704,10 @@
         const currentStatusMessage = statusMessageTemplates[order.status || "pending"];
         if (currentStatusMessage) {
           const messageLabel = document.createElement("span");
-          messageLabel.textContent = "Mensaje sugerido: " + currentStatusMessage[0];
+          messageLabel.textContent = "Listo para enviar: " + currentStatusMessage[0];
           messageLabel.style.cssText = "flex:1;min-width:150px;font-size:12px;color:#76594d;";
           const prepareMessage = document.createElement("a");
-          prepareMessage.textContent = "💬 Preparar mensaje";
+          prepareMessage.textContent = "💬 Avisar por WhatsApp";
           prepareMessage.href = "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(currentStatusMessage[1]);
           prepareMessage.target = "_blank";
           prepareMessage.rel = "noopener noreferrer";
