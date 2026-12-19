@@ -42,8 +42,8 @@ export async function onRequestPost({ request, env }) {
     `).bind(code).first();
 
     if (!order) return Response.json({ error: "No encontramos ese pedido." }, { status: 404 });
-    if (order.status === "rejected") {
-      return Response.json({ error: "Este pedido fue rechazado y no admite comprobantes." }, { status: 400 });
+    if (order.status === "pending" || order.status === "rejected") {
+      return Response.json({ error: order.status === "pending" ? "Primero esperá a que el negocio acepte tu pedido para enviar el comprobante." : "Este pedido fue rechazado y no admite comprobantes." }, { status: 400 });
     }
     if (order.payment_status !== "unpaid" || order.receipt_url) {
       return Response.json({ error: "Ya recibimos un comprobante para este pedido." }, { status: 409 });
