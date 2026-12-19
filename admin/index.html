@@ -1695,10 +1695,10 @@
         const statusMessageTemplates = {
           pending: ["Pedido recibido", "Hola " + (order.customer_name || "") + "! Recibimos tu pedido #" + order.id + " en La Casita de la Dulzura. Muchas gracias por elegirnos. En breve te confirmamos los detalles."],
           accepted: ["Pedido aceptado y en preparación", acceptedPreparingMessage],
-          out_for_delivery: ["Pedido en camino", "Hola " + (order.customer_name || "") + "! Tu pedido está en camino. ¡Muchas gracias por tu compra!"],
+          out_for_delivery: ["¡Tu pedido está en camino!", "¡Holaaa " + (order.customer_name || "") + "! ❤️🛵 ¡Tenemos una linda noticia! Tu pedido #" + order.id + " ya está en camino y pronto llegará a tus manos. ¡Esperamos que lo disfrutes muchísimo! 🍰💕"],
           ready_for_pickup: [String(order.fulfillment || "").toLowerCase() === "delivery" ? "Listo para entregar" : "Listo para retirar",
-            "Hola " + (order.customer_name || "") + "! Tu pedido ya está listo. " + (String(order.fulfillment || "").toLowerCase() === "delivery" ? "En breve coordinaremos la entrega." : "Podés pasar a retirarlo en el horario acordado.")],
-          delivered: ["Pedido entregado", "Hola " + (order.customer_name || "") + "! Esperamos que disfrutes tu pedido. ¡Gracias por comprar en La Casita de la Dulzura!"]
+            "¡Holaaa " + (order.customer_name || "") + "! ❤️🍰 ¡Tu pedido #" + order.id + " ya está listo! " + (String(order.fulfillment || "").toLowerCase() === "delivery" ? "En breve coordinaremos para que llegue a tus manos." : "Ya podés pasar a retirarlo en el horario acordado.") + " ¡Lo preparamos con muchísimo cariño para vos! 🥰💕"],
+          delivered: ["¡Pedido entregado!", "¡Holaaa " + (order.customer_name || "") + "! 💕🍰 ¡Tu pedido #" + order.id + " ya fue entregado! Esperamos de corazón que lo disfrutes y que te saque una sonrisa. 🥰 Gracias por confiar en La Casita de la Dulzura y dejarnos ser parte de tu día. ¡Te esperamos pronto! ❤️"]
         };
         const currentStatusMessage = statusMessageTemplates[order.status || "pending"];
         if (currentStatusMessage) {
