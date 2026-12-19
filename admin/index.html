@@ -644,6 +644,32 @@
     .admin-sidebar .nav-group[open]>summary small{margin-left:0}
     .admin-sidebar .nav-group-items{padding:0 7px 7px;border-top:1px solid #f2e8e2}
     .admin-sidebar .nav-group .nav-link{margin:4px 0;padding:10px 9px;min-height:40px;font-size:13px}
+
+    /* Sistema visual uniforme para las pantallas internas del administrador */
+    .admin-content > .admin-section:not(.section-hidden){animation:adminSectionIn .16s ease-out both}
+    @keyframes adminSectionIn{from{opacity:.88;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+    .admin-content > .admin-section > h2{display:flex;align-items:center;gap:8px;padding-bottom:10px;margin:0 0 10px;border-bottom:1px solid #f0e3dc;color:#543d33;font-size:clamp(18px,2vw,22px);line-height:1.25}
+    .admin-content > .admin-section > h2 + .message{margin:0 0 12px;color:#79685f;line-height:1.45}
+    .admin-content > .admin-section .section-tabs{margin:12px 0 15px}
+    .admin-content > .admin-section .section-tab{min-height:40px;line-height:1.25}
+    .admin-content > .admin-section form:not(.inline-form){gap:9px}
+    .admin-content > .admin-section form:not(.inline-form) > label{display:block;margin:3px 0 0;color:#654c40;font-size:13px;font-weight:650}
+    .admin-content > .admin-section form:not(.inline-form) > input,
+    .admin-content > .admin-section form:not(.inline-form) > select,
+    .admin-content > .admin-section form:not(.inline-form) > textarea{width:100%;box-sizing:border-box}
+    .admin-content > .admin-section .order,
+    .admin-content > .admin-section .history-details{border:1px solid #f0e4dd;box-shadow:0 2px 8px #563c2c08}
+    .admin-content > .admin-section .message[aria-live]{overflow-wrap:anywhere}
+    .admin-content > .admin-section .section-tabs,
+    .admin-content > .admin-section [role="tablist"]{max-width:100%}
+    @media(max-width:560px){
+      .admin-content > .admin-section > h2{font-size:18px;padding-bottom:8px}
+      .admin-content > .admin-section form:not(.inline-form){padding:10px!important}
+      .admin-content > .admin-section .section-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .admin-content > .admin-section .section-tab{min-width:0;white-space:normal;overflow-wrap:anywhere}
+      .admin-content > .admin-section [role="tablist"]{gap:6px!important;margin:10px 0 13px!important}
+    }
+    @media(prefers-reduced-motion:reduce){.admin-content > .admin-section:not(.section-hidden){animation:none}}
 </style>
 </head>
 
