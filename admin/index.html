@@ -1710,7 +1710,6 @@
           prepareMessage.textContent = "💬 Avisar por WhatsApp";
           const whatsappUrl = "https://api.whatsapp.com/send?phone=" + whatsappNumber + "&text=" + encodeURIComponent(currentStatusMessage[1]);
           prepareMessage.href = whatsappUrl;
-          prepareMessage.href = whatsappUrl.toString();
           prepareMessage.target = "_blank";
           prepareMessage.rel = "noopener noreferrer";
           prepareMessage.style.cssText = "display:inline-block;padding:7px 10px;border-radius:18px;background:#e9f8ee;color:#176b36;font-size:12px;font-weight:bold;text-decoration:none;";
