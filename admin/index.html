@@ -531,6 +531,110 @@
     #socialDesignerPanel canvas{box-shadow:0 4px 16px #633b4b18}
     #socialDesignerPanel .filters-grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
     @media(max-width:520px){#recipeIngredientRows .recipe-ingredient-row{grid-template-columns:minmax(0,1fr) minmax(78px,.65fr)!important}#recipeIngredientRows .recipe-ingredient-row select{grid-column:1}#recipeIngredientRows .recipe-ingredient-row button{grid-column:2;grid-row:2;justify-self:end}}
+  
+
+    /* Pulido visual general del panel: controles coherentes y mejor tacto */
+    .admin-content {
+      color:#49352d;
+      line-height:1.45;
+    }
+    .admin-content > .panel {
+      border:1px solid #f0e2da;
+      box-shadow:0 3px 14px #593b2b0b;
+    }
+    .admin-content button,
+    .admin-sidebar .nav-link {
+      -webkit-tap-highlight-color:transparent;
+      transition:background-color .16s ease, box-shadow .16s ease, transform .16s ease;
+    }
+    .admin-content button {
+      min-height:40px;
+      border-radius:10px;
+      line-height:1.25;
+    }
+    .admin-content button:focus-visible,
+    .admin-sidebar button:focus-visible,
+    .admin-content input:focus-visible,
+    .admin-content select:focus-visible,
+    .admin-content textarea:focus-visible {
+      outline:3px solid #d9a38e;
+      outline-offset:2px;
+    }
+    .admin-content input,
+    .admin-content select,
+    .admin-content textarea {
+      border-color:#e3d2c9;
+      border-radius:9px;
+      background-color:#fff;
+    }
+    .admin-content input:focus,
+    .admin-content select:focus,
+    .admin-content textarea:focus {
+      border-color:#b87964;
+      box-shadow:0 0 0 3px #b879641c;
+    }
+    .admin-sidebar {
+      padding-top:max(16px, env(safe-area-inset-top));
+      padding-bottom:max(18px, env(safe-area-inset-bottom));
+      overscroll-behavior:contain;
+    }
+    .admin-sidebar .nav-link {
+      min-height:44px;
+      margin:4px 0;
+      padding:11px 12px;
+      border:1px solid transparent;
+      font-size:14px;
+    }
+    .admin-sidebar .nav-link.active {
+      border-color:#efd5c9;
+      box-shadow:inset 3px 0 #a9634e;
+      font-weight:700;
+    }
+    .admin-topbar {
+      backdrop-filter:blur(10px);
+      -webkit-backdrop-filter:blur(10px);
+    }
+    @media (hover:hover) {
+      .admin-content button:not(:disabled):hover {
+        filter:brightness(.97);
+        box-shadow:0 3px 9px #49352d16;
+      }
+      .admin-sidebar .nav-link:not(.active):hover {
+        background:#fff7f2;
+      }
+    }
+    @media (max-width:560px) {
+      .admin-topbar { top:4px; }
+      .topbar-main { gap:8px; }
+      .menu-toggle, .topbar-main .refresh {
+        width:44px;
+        min-width:44px;
+        height:44px;
+      }
+      .topbar-copy h1 { font-size:17px; line-height:1.2; }
+      .topbar-copy p { font-size:11px; }
+      .admin-content > .panel {
+        padding:11px;
+        border-radius:11px;
+      }
+      .admin-content .filters-grid {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:7px;
+      }
+      .admin-content .actions { flex-wrap:wrap; }
+      .admin-content .actions button { min-width:0; }
+      .admin-content table { display:block; overflow-x:auto; }
+    }
+    @media (max-width:360px) {
+      body { padding:6px; }
+      .topbar-copy h1 { font-size:15px; }
+      .admin-content .filters-grid { grid-template-columns:minmax(0,1fr); }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .admin-content button, .admin-sidebar .nav-link,
+      .admin-sidebar, .sidebar-shade { transition:none !important; }
+    }
+
   </style>
 </head>
 
