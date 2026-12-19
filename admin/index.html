@@ -1691,7 +1691,7 @@
 
         const messageBox = document.createElement("div");
         messageBox.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px;";
-        const acceptedPreparingMessage = "¡Holaaa! ❤️🍰\n\n¡Tenemos buenas noticias! Tu pedido #" + order.id + " fue aceptado y ahora comenzaremos a elaborar tu gustito con mucho amor. 🥰\n\n¡Gracias por elegir La Casita de la Dulzura! 💕";
+        const acceptedPreparingMessage = "¡Holaaa! \u2764\uFE0F\u{1F370}\n\n¡Tenemos buenas noticias! Tu pedido #" + order.id + " fue aceptado y ahora comenzaremos a elaborar tu gustito con mucho amor. \u{1F970}\n\n¡Gracias por elegir La Casita de la Dulzura! \u{1F495}";
         const statusMessageTemplates = {
           pending: ["Pedido recibido", "Hola " + (order.customer_name || "") + "! Recibimos tu pedido #" + order.id + " en La Casita de la Dulzura. Muchas gracias por elegirnos. En breve te confirmamos los detalles."],
           accepted: ["Pedido aceptado y en preparación", acceptedPreparingMessage],
