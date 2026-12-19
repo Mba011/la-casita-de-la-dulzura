@@ -1708,8 +1708,8 @@
           messageLabel.style.cssText = "flex:1;min-width:150px;font-size:12px;color:#76594d;";
           const prepareMessage = document.createElement("a");
           prepareMessage.textContent = "💬 Avisar por WhatsApp";
-          const whatsappUrl = new URL("https://wa.me/" + whatsappNumber);
-          whatsappUrl.searchParams.set("text", currentStatusMessage[1]);
+          const whatsappUrl = "https://api.whatsapp.com/send?phone=" + whatsappNumber + "&text=" + encodeURIComponent(currentStatusMessage[1]);
+          prepareMessage.href = whatsappUrl;
           prepareMessage.href = whatsappUrl.toString();
           prepareMessage.target = "_blank";
           prepareMessage.rel = "noopener noreferrer";
