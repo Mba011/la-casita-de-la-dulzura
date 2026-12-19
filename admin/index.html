@@ -642,6 +642,7 @@
         <button type="button" class="nav-link" data-section="calendarPanel"><span>🗓️</span> Calendario</button>
         <button type="button" class="nav-link" data-section="agendaPanel"><span>📋</span> Agenda de entregas</button>
         <button type="button" class="nav-link" data-section="tasksPanel"><span>✅</span> Tareas y recordatorios</button>
+        <button type="button" class="nav-link" data-section="documentsPanel"><span>📂</span> Archivo de documentos</button>
         <button type="button" class="nav-link" data-section="recipesPanel"><span>🧮</span> Calculadora de recetas</button>
         <button type="button" class="nav-link" data-section="packagingPanel"><span>📦</span> Envases y packaging</button>
         <button type="button" class="nav-link" data-section="priceSimulatorPanel"><span>💰</span> Simulador de precios</button>
@@ -849,6 +850,32 @@
         </div>
         <p id="tasksMessage" class="message" aria-live="polite"></p>
         <div id="tasksList"></div>
+      </section>
+
+      <section class="panel admin-section section-hidden" id="documentsPanel">
+        <h2>Archivo de documentos 📂</h2>
+        <p class="message">Guardá tickets, facturas y comprobantes del negocio. Los archivos son privados y solo se abren desde el panel.</p>
+        <form id="documentForm" style="display:grid;gap:7px;margin:10px 0;padding:11px;background:#fffaf7;border:1px solid #eee1da;border-radius:10px">
+          <label for="documentTitle">Nombre del documento</label>
+          <input id="documentTitle" maxlength="120" required placeholder="Ej.: Compra de chocolate">
+          <label for="documentCategory">Categoría</label>
+          <select id="documentCategory" style="padding:9px;border:1px solid #d8c8bf;border-radius:8px;background:white;color:#49352d">
+            <option value="compras">Compras</option><option value="facturas">Facturas</option><option value="tickets">Tickets</option><option value="comprobantes">Comprobantes</option><option value="otros">Otros</option>
+          </select>
+          <label for="documentDate">Fecha del documento</label>
+          <input id="documentDate" type="date">
+          <label for="documentFile">Archivo (JPG, PNG o PDF; máximo 5 MB)</label>
+          <input id="documentFile" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" required>
+          <button id="documentSaveButton" type="submit">Guardar documento</button>
+        </form>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin:9px 0">
+          <input id="documentSearch" placeholder="Buscar por nombre..." style="flex:1;min-width:150px;margin:0">
+          <select id="documentFilter" style="flex:1;min-width:130px;margin:0;padding:8px;border:1px solid #d8c8bf;border-radius:8px;background:white;color:#49352d">
+            <option value="">Todas las categorías</option><option value="compras">Compras</option><option value="facturas">Facturas</option><option value="tickets">Tickets</option><option value="comprobantes">Comprobantes</option><option value="otros">Otros</option>
+          </select>
+        </div>
+        <p id="documentsMessage" class="message" aria-live="polite"></p>
+        <div id="documentsList"></div>
       </section>
 
 <section class="panel admin-section section-hidden" id="agendaPanel">
@@ -4333,6 +4360,63 @@ document.getElementById("enableNotifications")
   observer.observe($("promoComparePanel"),{attributes:true,attributeFilter:["class"]});
   observer.observe($("socialDesignerPanel"),{attributes:true,attributeFilter:["class"]});
   drawSocial();
+})();
+</script>
+
+<script>
+(() => {
+  const form=document.getElementById("documentForm");
+  if(!form)return;
+  const $=id=>document.getElementById(id);
+  const moneySize=bytes=>bytes<1024*1024?Math.max(1,Math.round(bytes/1024))+" KB":(bytes/1024/1024).toFixed(1)+" MB";
+  let documents=[];
+  const labels={compras:"Compras",facturas:"Facturas",tickets:"Tickets",comprobantes:"Comprobantes",otros:"Otros"};
+  async function loadDocuments(){
+    $("documentsMessage").textContent="Cargando documentos...";
+    try{
+      const response=await fetch("/api/admin/documents",{credentials:"same-origin",cache:"no-store"});
+      const data=await response.json();if(!response.ok)throw new Error(data.error||"No se pudieron cargar los documentos.");
+      documents=data.documents||[];renderDocuments();
+      $("documentsMessage").textContent=documents.length+" documentos guardados.";
+    }catch(error){$("documentsMessage").textContent=error.message;}
+  }
+  function renderDocuments(){
+    const list=$("documentsList");list.replaceChildren();
+    const term=$("documentSearch").value.trim().toLowerCase(),category=$("documentFilter").value;
+    const rows=documents.filter(doc=>(!category||doc.category===category)&&(!term||doc.title.toLowerCase().includes(term)||doc.file_name.toLowerCase().includes(term)));
+    if(!rows.length){const empty=document.createElement("p");empty.className="message";empty.textContent=documents.length?"No hay documentos que coincidan con la búsqueda.":"Todavía no guardaste documentos.";list.append(empty);return;}
+    rows.forEach(doc=>{
+      const card=document.createElement("article");card.className="order";card.style.cssText="padding:10px;margin:7px 0";
+      const title=document.createElement("strong");title.textContent=doc.title;
+      const info=document.createElement("p");info.textContent=(labels[doc.category]||"Otros")+" · "+(doc.document_date||"Sin fecha")+" · "+moneySize(doc.file_size);
+      const file=document.createElement("small");file.textContent=doc.file_name;file.style.cssText="display:block;color:#76645c;overflow-wrap:anywhere";
+      const actions=document.createElement("div");actions.className="actions";
+      const open=document.createElement("button");open.type="button";open.textContent=doc.content_type==="application/pdf"?"Abrir PDF":"Ver imagen";open.addEventListener("click",()=>window.open("/api/admin/documents?id="+doc.id,"_blank","noopener"));
+      const remove=document.createElement("button");remove.type="button";remove.className="reject";remove.textContent="Eliminar";remove.addEventListener("click",async()=>{
+        if(!confirm("¿Eliminar este documento definitivamente?"))return;
+        remove.disabled=true;
+        try{const response=await fetch("/api/admin/documents",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:doc.id})});const data=await response.json();if(!response.ok)throw new Error(data.error||"No se pudo eliminar.");await loadDocuments();}
+        catch(error){$("documentsMessage").textContent=error.message;remove.disabled=false;}
+      });
+      actions.append(open,remove);card.append(title,info,file,actions);list.append(card);
+    });
+  }
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();const button=$("documentSaveButton"),file=$("documentFile").files[0];
+    if(!file){$("documentsMessage").textContent="Seleccioná un archivo.";return;}
+    button.disabled=true;$("documentsMessage").textContent="Subiendo documento...";
+    try{
+      const body=new FormData();body.append("title",$("documentTitle").value);body.append("category",$("documentCategory").value);body.append("document_date",$("documentDate").value);body.append("file",file);
+      const response=await fetch("/api/admin/documents",{method:"POST",credentials:"same-origin",body});
+      const data=await response.json();if(!response.ok)throw new Error(data.error||"No se pudo guardar el documento.");
+      form.reset();await loadDocuments();$("documentsMessage").textContent="¡Documento guardado correctamente!";
+    }catch(error){$("documentsMessage").textContent=error.message;}
+    finally{button.disabled=false;}
+  });
+  $("documentSearch").addEventListener("input",renderDocuments);
+  $("documentFilter").addEventListener("change",renderDocuments);
+  const section=$("documentsPanel");
+  new MutationObserver(()=>{if(!section.classList.contains("section-hidden"))loadDocuments();}).observe(section,{attributes:true,attributeFilter:["class"]});
 })();
 </script>
 
