@@ -4,7 +4,7 @@ function fromBase64Url(value) {
   return Uint8Array.from(atob(padded),c=>c.charCodeAt(0));
 }
 async function isAdmin(request,env) {
-  const match=(request.headers.get("Cookie")||"").match(/(?:^|;\\s*)admin_session=([^;]+)/);
+  const match=(request.headers.get("Cookie")||"").match(/(?:^|;\s*)admin_session=([^;]+)/);
   if(!match||!env.SESSION_SECRET)return false;
   try {
     const [payload,signature]=match[1].split(".");
@@ -29,7 +29,7 @@ async function ensureTable(DB){
   )`).run();
 }
 function storageHeaders(env){return {apikey:env.SUPABASE_SECRET_KEY,Authorization:"Bearer "+env.SUPABASE_SECRET_KEY};}
-function base(env){return String(env.SUPABASE_URL||"").trim().replace(/\\/+$/,"");}
+function base(env){return String(env.SUPABASE_URL||"").trim().replace(/\/+$/,"");}
 async function ensureBucket(env){
   const url=base(env);if(!url||!env.SUPABASE_SECRET_KEY)throw new Error("El almacenamiento no está configurado.");
   const r=await fetch(url+"/storage/v1/bucket",{method:"POST",headers:{...storageHeaders(env),"Content-Type":"application/json"},body:JSON.stringify({id:BUCKET,name:BUCKET,public:false,file_size_limit:5242880,allowed_mime_types:["image/jpeg","image/png","application/pdf"]})});
@@ -61,7 +61,7 @@ export async function onRequestPost({request,env}){
     const category=String(form.get("category")||"otros");
     const date=String(form.get("document_date")||"");
     const allowed=["compras","facturas","tickets","comprobantes","otros"];
-    if(!title||!allowed.includes(category)||(date&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)))return Response.json({error:"Completá el nombre, categoría y fecha correctamente."},{status:400});
+    if(!title||!allowed.includes(category)||(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date)))return Response.json({error:"Completá el nombre, categoría y fecha correctamente."},{status:400});
     if(!file||typeof file.arrayBuffer!=="function"||file.size<1||file.size>5*1024*1024)return Response.json({error:"Elegí un JPG, PNG o PDF de hasta 5 MB."},{status:400});
     const bytes=new Uint8Array(await file.arrayBuffer());
     let type="",ext="";
