@@ -1691,7 +1691,7 @@
 
         const messageBox = document.createElement("div");
         messageBox.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px;";
-        const acceptedPreparingMessage = "¡Hola!\n\n¡Tenemos buenas noticias! Tu pedido #" + order.id + " fue aceptado y ahora comenzaremos a elaborar tu pedido con mucho amor.\n\n¡Gracias por elegir La Casita de la Dulzura!";
+        const acceptedPreparingMessage = "¡Holaaa! ❤️🍰\n\n¡Tenemos buenas noticias! Tu pedido #" + order.id + " fue aceptado y ahora comenzaremos a elaborar tu gustito con mucho amor. 🥰\n\n¡Gracias por elegir La Casita de la Dulzura! 💕";
         const statusMessageTemplates = {
           pending: ["Pedido recibido", "Hola " + (order.customer_name || "") + "! Recibimos tu pedido #" + order.id + " en La Casita de la Dulzura. Muchas gracias por elegirnos. En breve te confirmamos los detalles."],
           accepted: ["Pedido aceptado y en preparación", acceptedPreparingMessage],
@@ -1708,7 +1708,7 @@
           messageLabel.style.cssText = "flex:1;min-width:150px;font-size:12px;color:#76594d;";
           const prepareMessage = document.createElement("a");
           prepareMessage.textContent = "💬 Avisar por WhatsApp";
-          prepareMessage.href = "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(currentStatusMessage[1]);
+          const whatsappUrl = new URL("https://wa.me/" + whatsappNumber);\n          whatsappUrl.searchParams.set("text", currentStatusMessage[1]);\n          prepareMessage.href = whatsappUrl.toString();
           prepareMessage.target = "_blank";
           prepareMessage.rel = "noopener noreferrer";
           prepareMessage.style.cssText = "display:inline-block;padding:7px 10px;border-radius:18px;background:#e9f8ee;color:#176b36;font-size:12px;font-weight:bold;text-decoration:none;";
