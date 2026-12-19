@@ -3665,7 +3665,17 @@
           const ratio=target/Number(recipe.yield_quantity);const output=document.getElementById("recipeCalculation");output.replaceChildren();
           const heading=document.createElement("h3");heading.textContent=recipe.name+" para "+target+" porciones";
           const list=document.createElement("div");list.className="order";
-          (recipe.ingredients||[]).forEach(item=>{const line=document.createElement("p");const quantity=Number(item.quantity)*ratio;line.textContent=item.name+": "+Number(quantity.toFixed(3))+" "+item.unit;list.appendChild(line);});
+          (recipe.ingredients||[]).forEach(item=>{
+            const line=document.createElement("p");
+            const rawQuantity=Number(item.quantity)*ratio;
+            const unit=String(item.unit||"").trim().toLowerCase();
+            const wholeUnit=/^(unidad|unidades|u|huevo|huevos|pieza|piezas)$/.test(unit);
+            const quantity=wholeUnit?Math.ceil(rawQuantity):rawQuantity;
+            const decimals=wholeUnit?0:/^(g|gr|gramo|gramos|ml|mililitro|mililitros)$/.test(unit)?0:1;
+            const formatted=new Intl.NumberFormat("es-AR",{maximumFractionDigits:decimals}).format(quantity);
+            line.textContent=item.name+": "+formatted+" "+item.unit;
+            list.appendChild(line);
+          });
           output.append(heading,list);output.scrollIntoView({behavior:"smooth",block:"nearest"});
         });
         const remove=document.createElement("button");remove.type="button";remove.className="reject";remove.textContent="Eliminar";remove.style.cssText="width:auto;margin:0";
