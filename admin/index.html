@@ -2413,22 +2413,50 @@
         if (!expenses.length) {
           expensesList.textContent = "Todavía no registraste gastos.";
         } else {
-          expenses.slice(0,50).forEach(expense => {
-            const row = document.createElement("article"); row.className = "order";
-            const detail = document.createElement("p");
-            detail.textContent = expense.expense_date + " · " + expense.category + " · " + expense.description + " — " + money(expense.amount);
-            const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Eliminar"; remove.style.background = "#b94d4d";
-            remove.addEventListener("click", async () => {
-              if (!confirm("¿Eliminar este gasto registrado?")) return;
-              remove.disabled = true;
-              try {
-                const response = await fetch("/api/admin/finance", { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: expense.id }) });
-                const result = await response.json(); if (!response.ok) throw new Error(result.error || "No se pudo eliminar.");
-                await loadFinance();
-              } catch (error) { alert(error.message); remove.disabled = false; }
+          const expensesByDate = new Map();
+          expenses.forEach(expense => {
+            const date = String(expense.expense_date || "Sin fecha");
+            if (!expensesByDate.has(date)) expensesByDate.set(date, []);
+            expensesByDate.get(date).push(expense);
+          });
+          [...expensesByDate.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([date, dayExpenses]) => {
+            const section = document.createElement("section");
+            section.style.cssText = "margin:12px 0 18px;padding:12px;border:1px solid #eadbd3;border-radius:13px;background:#fffaf7";
+            const header = document.createElement("div");
+            header.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px";
+            const title = document.createElement("h4");
+            title.style.cssText = "margin:0;color:#654638";
+            if (date === "Sin fecha") title.textContent = date;
+            else {
+              const parts = date.split("-").map(Number);
+              const validDate = parts.length === 3 && parts.every(Number.isFinite);
+              title.textContent = validDate ? new Date(parts[0],parts[1]-1,parts[2]).toLocaleDateString("es-AR",{day:"2-digit",month:"long",year:"numeric"}) : date;
+            }
+            const dayTotal = dayExpenses.reduce((sum,item)=>sum+Number(item.amount||0),0);
+            const total = document.createElement("strong");
+            total.textContent = "Total: "+money(dayTotal);
+            total.style.cssText = "color:#965943;font-size:14px";
+            header.append(title,total);
+            section.appendChild(header);
+            dayExpenses.forEach(expense => {
+              const row = document.createElement("article"); row.className = "order";
+              row.style.cssText = "margin:8px 0;padding:10px;background:#fff";
+              const detail = document.createElement("p");
+              detail.textContent = expense.category + " · " + expense.description + " — " + money(expense.amount);
+              const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Eliminar"; remove.style.background = "#b94d4d";
+              remove.addEventListener("click", async () => {
+                if (!confirm("¿Eliminar este gasto registrado?")) return;
+                remove.disabled = true;
+                try {
+                  const response = await fetch("/api/admin/finance", { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: expense.id }) });
+                  const result = await response.json(); if (!response.ok) throw new Error(result.error || "No se pudo eliminar.");
+                  await loadFinance();
+                } catch (error) { alert(error.message); remove.disabled = false; }
+              });
+              addInternalNoteControl(row, "expense", expense.id);
+              row.append(detail, remove); section.appendChild(row);
             });
-            addInternalNoteControl(row, "expense", expense.id);
-            row.append(detail, remove); expensesList.appendChild(row);
+            expensesList.appendChild(section);
           });
         }
 
