@@ -116,13 +116,7 @@ async function checkOrder(code) {
       "<strong>Total:</strong> " + money(order.total) + "<br>" +
       (Number(order.deposit) > 0 ? "<strong>Seña:</strong> " + money(order.deposit) + "<br>" : "") +
       paymentDetails +
-      (order.status !== "pending" && order.status !== "rejected" && order.payment_status === "unpaid"
-        ? "<hr><h3>Enviar comprobante</h3><p class='muted'>Podés subir una foto JPG/PNG o un PDF de hasta 5 MB.</p>" +
-          "<div id='receiptUpload'><div class='file-row'><input class='file-input' id='receiptFile' type='file' accept='.jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf'></div>" +
-          "<button id='receiptButton' type='button'>Enviar comprobante</button></div><p id='receiptMessage' class='muted'></p>"
-        : order.payment_status === "reviewing"
-          ? "<hr><p><strong>Ya recibimos tu comprobante.</strong> Estamos revisando el pago.</p>"
-          : "") +
+      (order.payment_status === "reviewing" ? "<hr><p><strong>Comprobante recibido, pendiente de revisión.</strong></p>" : "") +
       (order.status === "delivered" && !order.has_review
         ? "<hr><h3>¿Cómo fue tu experiencia?</h3><p class='muted'>Tu opinión nos ayuda a seguir mejorando.</p>" +
           "<label for='reviewRating'>Puntuación</label><select id='reviewRating'><option value='5'>⭐⭐⭐⭐⭐ - Excelente</option><option value='4'>⭐⭐⭐⭐ - Muy bueno</option><option value='3'>⭐⭐⭐ - Bueno</option><option value='2'>⭐⭐ - Regular</option><option value='1'>⭐ - Malo</option></select>" +
