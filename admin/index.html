@@ -1691,7 +1691,8 @@
 
         const messageBox = document.createElement("div");
         messageBox.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px;";
-        const acceptedPreparingMessage = "¡Holaaa! \u2764\uFE0F\u{1F370}\n\n¡Tenemos buenas noticias! Tu pedido #" + order.id + " fue aceptado y ahora comenzaremos a elaborar tu gustito con mucho amor. \u{1F970}\n\n¡Gracias por elegir La Casita de la Dulzura! \u{1F495}";
+        const transferAmount = Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total || 0);
+        const acceptedPreparingMessage = "¡Holaaa! \u2764\uFE0F\u{1F370}\n\n¡Tenemos buenas noticias! Tu pedido #" + order.id + " fue aceptado y ya comenzaremos a prepararlo con mucho cariño. \u{1F970}\n\nPara realizar la transferencia, estos son los datos:\nImporte: " + money(transferAmount) + "\nAlias: LCDULZURA\nTitular: Lisandro Lautaro Castro Vedia\n\nCuando hagas la transferencia, mandame la foto del comprobante respondiendo este mismo WhatsApp. ¡No hace falta que entres a la página! \u{1F495}\n\n¡Muchas gracias por elegir La Casita de la Dulzura!";
         const statusMessageTemplates = {
           pending: ["Pedido recibido", "Hola " + (order.customer_name || "") + "! Recibimos tu pedido #" + order.id + " en La Casita de la Dulzura. Muchas gracias por elegirnos. En breve te confirmamos los detalles."],
           accepted: ["Pedido aceptado y en preparación", acceptedPreparingMessage],
@@ -1827,6 +1828,44 @@
       }
 
       if (order.payment_status === "unpaid" && !order.receipt_url && order.status !== "rejected") {
+        const whatsappReceiptBox = document.createElement("div");
+        whatsappReceiptBox.style.cssText = "margin:10px 0;padding:10px;border:1px solid #eadbd3;border-radius:10px;background:#fffaf7;";
+        const whatsappReceiptLabel = document.createElement("p");
+        whatsappReceiptLabel.textContent = "¿Te mandaron el comprobante por WhatsApp? Subilo acá para guardarlo en este pedido.";
+        whatsappReceiptLabel.style.cssText = "margin:0 0 7px;font-size:13px;line-height:1.4;";
+        const whatsappReceiptInput = document.createElement("input");
+        whatsappReceiptInput.type = "file";
+        whatsappReceiptInput.accept = ".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf";
+        whatsappReceiptInput.style.cssText = "display:block;width:100%;margin:6px 0;";
+        const whatsappReceiptButton = document.createElement("button");
+        whatsappReceiptButton.type = "button";
+        whatsappReceiptButton.className = "accept";
+        whatsappReceiptButton.textContent = "Subir comprobante de WhatsApp";
+        whatsappReceiptButton.addEventListener("click", async () => {
+          const file = whatsappReceiptInput.files && whatsappReceiptInput.files[0];
+          if (!file) { alert("Primero elegí la foto o el PDF del comprobante."); return; }
+          if (file.size <= 0 || file.size > 5 * 1024 * 1024) { alert("El comprobante debe pesar menos de 5 MB."); return; }
+          if (!confirm("¿Querés guardar este comprobante en el pedido #" + order.id + "?")) return;
+          const form = new FormData();
+          form.append("order_id", String(order.id));
+          form.append("receipt", file);
+          whatsappReceiptButton.disabled = true;
+          try {
+            const response = await fetch("/api/admin/upload-receipt", { method: "POST", credentials: "same-origin", body: form });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "No se pudo subir el comprobante.");
+            alert("¡Comprobante guardado! Ahora podés abrirlo y confirmar el pago.");
+            await loadOrders();
+          } catch (error) {
+            alert(error.message || "No se pudo subir el comprobante.");
+            whatsappReceiptButton.disabled = false;
+          }
+        });
+        whatsappReceiptBox.appendChild(whatsappReceiptLabel);
+        whatsappReceiptBox.appendChild(whatsappReceiptInput);
+        whatsappReceiptBox.appendChild(whatsappReceiptButton);
+        card.appendChild(whatsappReceiptBox);
+
         const manualPaymentButton = document.createElement("button");
         manualPaymentButton.className = "accept";
         manualPaymentButton.textContent = "Registrar transferencia recibida";
