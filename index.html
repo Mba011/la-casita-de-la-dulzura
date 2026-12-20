@@ -534,4 +534,40 @@ document.getElementById("orderForm").onsubmit = async e => {
 };
 
 </script>
+<script>
+  // Analítica propia: identificador anónimo guardado solo en este navegador.
+  (() => {
+    const trackVisit = async () => {
+      try {
+        const session = await fetch("/api/session", {
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+        if (session.ok) return; // Las visitas del administrador no se cuentan.
+
+        let visitorId = localStorage.getItem("lcd_analytics_visitor");
+        if (!/^[a-f0-9-]{36}$/i.test(visitorId || "")) {
+          visitorId = crypto.randomUUID
+            ? crypto.randomUUID()
+            : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, char => {
+                const random = Math.random() * 16 | 0;
+                return (char === "x" ? random : (random & 3 | 8)).toString(16);
+              });
+          localStorage.setItem("lcd_analytics_visitor", visitorId);
+        }
+
+        await fetch("/api/visit", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ visitor_id: visitorId, path: location.pathname })
+        });
+      } catch {
+        // La analítica nunca debe interrumpir la tienda.
+      }
+    };
+    trackVisit();
+  })();
+</script>
 </body></html>
