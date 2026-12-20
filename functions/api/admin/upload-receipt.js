@@ -39,7 +39,7 @@ export async function onRequestPost({ request, env }) {
 
     const order = await env.DB.prepare("SELECT id,tracking_code,status,payment_status,receipt_url FROM orders WHERE id=? LIMIT 1").bind(orderId).first();
     if (!order) return Response.json({ error: "No encontramos ese pedido." }, { status: 404 });
-    if (order.status === "rejected") return Response.json({ error: "Este pedido fue rechazado." }, { status: 400 });
+    if (order.status === "pending" || order.status === "rejected") return Response.json({ error: order.status === "pending" ? "Primero aceptá el pedido antes de cargar el comprobante." : "Este pedido fue rechazado." }, { status: 400 });
     if (order.payment_status !== "unpaid" || order.receipt_url) return Response.json({ error: "Este pedido ya tiene un comprobante o el pago fue registrado." }, { status: 409 });
     if (!/^[A-Za-z0-9_-]{22}$/.test(String(order.tracking_code || ""))) return Response.json({ error: "El código de seguimiento del pedido no es válido." }, { status: 400 });
 
