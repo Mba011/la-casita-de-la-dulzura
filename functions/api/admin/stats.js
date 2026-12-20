@@ -57,6 +57,27 @@ export async function onRequestGet({ env }) {
       FROM reviews
     `).first();
 
+    await env.DB.prepare(`
+      CREATE TABLE IF NOT EXISTS site_visit_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        visitor_hash TEXT NOT NULL,
+        page_path TEXT NOT NULL,
+        visited_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `).run();
+    const siteVisits = await env.DB.prepare(`
+      SELECT
+        COUNT(*) AS total_views,
+        COUNT(DISTINCT visitor_hash) AS unique_visitors,
+        SUM(CASE WHEN date(visited_at, '-3 hours') = date('now', '-3 hours')
+          THEN 1 ELSE 0 END) AS views_today,
+        COUNT(DISTINCT CASE WHEN date(visited_at, '-3 hours') = date('now', '-3 hours')
+          THEN visitor_hash END) AS unique_today,
+        COUNT(DISTINCT CASE WHEN date(visited_at, '-3 hours') >= date('now', '-3 hours', 'start of month')
+          THEN visitor_hash END) AS unique_month
+      FROM site_visit_events
+    `).first();
+
     const deliveredOrders = await env.DB.prepare(`
       SELECT items_json FROM orders WHERE status = 'delivered'
     `).all();
@@ -105,7 +126,11 @@ export async function onRequestGet({ env }) {
         orders_month: orders?.orders_month || 0,
         top_products: topProducts,
         review_count: reviews?.review_count || 0,
-        average_rating: reviews?.average_rating || 0
+        average_rating: reviews?.average_rating || 0,
+        site_views_today: siteVisits?.views_today || 0,
+        site_unique_today: siteVisits?.unique_today || 0,
+        site_unique_month: siteVisits?.unique_month || 0,
+        site_unique_total: siteVisits?.unique_visitors || 0
       }
     });
   } catch (error) {
