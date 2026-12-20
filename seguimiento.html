@@ -99,15 +99,7 @@ async function checkOrder(code) {
             "</div></div>";
         })();
     const amountDue = Number(order.deposit) > 0 ? Number(order.deposit) : Number(order.total);
-    const paymentDetails = ["accepted", "preparing", "out_for_delivery", "ready_for_pickup"].includes(order.status)
-      ? "<hr><h3>Datos para realizar la transferencia</h3>" +
-        "<strong>Alias:</strong> LCDULZURA<br>" +
-        "<strong>Titular:</strong> Lisandro Lautaro Castro Vedia<br>" +
-        "<strong>Importe a transferir:</strong> " + money(amountDue) + "<br>" +
-        (Number(order.deposit) > 0
-          ? "<span class='muted'>Elegiste pagar una seña del 40%. El resto queda pendiente.</span>"
-          : "<span class='muted'>Elegiste pagar el total del pedido.</span>")
-      : "";
+    const paymentDetails = "";
     resultBox.innerHTML =
       "<strong>Estado:</strong> " + (statusNames[order.status] || order.status) + "<br>" +
       progressHtml +
