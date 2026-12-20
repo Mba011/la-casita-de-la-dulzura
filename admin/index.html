@@ -2914,7 +2914,11 @@
           ["Ventas registradas históricas", money(s.delivered_sales)],
           ["Pagos confirmados", money(s.confirmed_payments)],
           ["Opiniones", s.review_count],
-          ["Calificación promedio", Number(s.average_rating).toFixed(1) + " / 5 ⭐"]
+          ["Calificación promedio", Number(s.average_rating).toFixed(1) + " / 5 ⭐"],
+          ["Visitas a la web hoy", s.site_views_today || 0],
+          ["Clientes únicos hoy", s.site_unique_today || 0],
+          ["Clientes únicos este mes", s.site_unique_month || 0],
+          ["Clientes únicos históricos", s.site_unique_total || 0]
         ];
 
         cards.forEach(([label, value]) => {
