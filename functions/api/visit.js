@@ -6,7 +6,7 @@ function decodeBase64Url(value) {
 
 async function isAdminSession(request, env) {
   const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)admin_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\s*)admin_session=([^;]+)/);
   if (!match || !env.SESSION_SECRET) return false;
 
   try {
