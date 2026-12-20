@@ -4293,7 +4293,6 @@ document.getElementById("enableNotifications")
         const topProducts = document.getElementById("topProducts");
         if (!message || !grid || !topProducts) return;
         message.textContent = "Cargando estadísticas...";
-        grid.replaceChildren();
         try {
           const response = await fetch("/api/admin/stats", {
             credentials: "same-origin",
@@ -4323,7 +4322,11 @@ document.getElementById("enableNotifications")
             ["Ventas entregadas históricas", money(stats.delivered_sales)],
             ["Pagos confirmados", money(stats.confirmed_payments)],
             ["Opiniones", stats.review_count],
-            ["Calificación promedio", (Number(stats.average_rating) || 0).toFixed(1) + " / 5 ⭐"]
+            ["Calificación promedio", (Number(stats.average_rating) || 0).toFixed(1) + " / 5 ⭐"],
+            ["Visitas a la web hoy", stats.site_views_today || 0],
+            ["Visitantes únicos hoy", stats.site_unique_today || 0],
+            ["Visitantes únicos este mes", stats.site_unique_month || 0],
+            ["Visitantes únicos históricos", stats.site_unique_total || 0]
           ];
           cards.forEach(([label, value]) => {
             const card = document.createElement("div");
