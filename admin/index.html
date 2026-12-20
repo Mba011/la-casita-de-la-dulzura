@@ -1452,7 +1452,12 @@
       if (sectionId === "salesReportsPanel") renderSalesReports();
       if (sectionId === "ordersPanel") { updateFilterDateLimits(); renderFilteredOrders(); }
       document.querySelectorAll(".admin-section").forEach(section => {
-        section.classList.toggle("section-hidden", section.id !== sectionId);
+        const visible = section.id === sectionId;
+        section.classList.toggle("section-hidden", !visible);
+        // Refuerzo: algunos navegadores móviles pueden conservar el estado visual
+        // anterior tras cambiar clases; el display inline asegura la sección activa.
+        section.style.display = visible ? "block" : "none";
+        section.setAttribute("aria-hidden", String(!visible));
       });
       document.querySelectorAll(".nav-link[data-section]").forEach(button => {
         button.classList.toggle("active", button.dataset.section === sectionId);
@@ -4356,7 +4361,10 @@ document.getElementById("enableNotifications")
             window.__lcdShowAdminSection(sectionId);
           } else {
             document.querySelectorAll(".admin-section").forEach((section) => {
-              section.classList.toggle("section-hidden", section.id !== sectionId);
+              const visible = section.id === sectionId;
+              section.classList.toggle("section-hidden", !visible);
+              section.style.display = visible ? "block" : "none";
+              section.setAttribute("aria-hidden", String(!visible));
             });
             document.querySelectorAll(".nav-link[data-section]").forEach((item) => {
               item.classList.toggle("active", item === button);
