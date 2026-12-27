@@ -670,6 +670,15 @@
       .admin-content > .admin-section [role="tablist"]{gap:6px!important;margin:10px 0 13px!important}
     }
     @media(prefers-reduced-motion:reduce){.admin-content > .admin-section:not(.section-hidden){animation:none}}
+    .direct-sales-month { margin:9px 0; border:1px solid #f0ded5; border-radius:11px; background:#fffaf7; overflow:hidden; }
+    .direct-sales-month-summary { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px; cursor:pointer; color:#8d4f3d; text-transform:capitalize; }
+    .direct-sales-month-summary span,.direct-sales-day summary span { color:#76645c; font-size:12px; font-weight:normal; text-align:right; }
+    .direct-sales-day { margin:0 9px 8px; border:1px solid #eee1da; border-radius:9px; background:#fff; }
+    .direct-sales-day summary { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px; cursor:pointer; font-size:13px; text-transform:capitalize; }
+    .direct-sales-entry { padding:9px!important; margin:0 8px 8px!important; border-left-width:3px!important; }
+    .direct-sales-entry p { overflow-wrap:anywhere; }
+    .direct-sales-entry button { width:auto; }
+    @media(max-width:420px){ .direct-sales-month-summary { align-items:flex-start; flex-direction:column; gap:3px; } .direct-sales-month-summary span { text-align:left; } }
 </style>
 </head>
 
@@ -2766,22 +2775,68 @@
         });
         list.replaceChildren();
         if (!sales.length) { list.textContent="Todavía no registraste ventas presenciales."; return; }
+
+        const months = new Map();
         sales.forEach(sale => {
-          const row=document.createElement("article"); row.className="order"; row.style.margin="8px 0";
-          const title=document.createElement("strong"); title.textContent=sale.sale_date+" · "+money(sale.amount);
-          const detail=document.createElement("p"); detail.textContent=sale.description+" · "+sale.payment_method+(sale.notes?" · "+sale.notes:"");
-          const remove=document.createElement("button"); remove.type="button"; remove.className="reject"; remove.textContent="Eliminar";
-          remove.addEventListener("click",async()=>{
-            if(!confirm("¿Eliminar este registro de venta presencial?")) return;
-            remove.disabled=true;
-            try {
-              const deletion=await fetch("/api/admin/direct-sales",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:sale.id})});
-              const deleted=await deletion.json(); if(!deletion.ok) throw new Error(deleted.error||"No se pudo eliminar.");
-              await loadDirectSales();
-            } catch(error) { alert(error.message); remove.disabled=false; }
+          const monthKey = String(sale.sale_date || "").slice(0,7);
+          if (!/^\d{4}-\d{2}$/.test(monthKey)) return;
+          if (!months.has(monthKey)) months.set(monthKey, []);
+          months.get(monthKey).push(sale);
+        });
+        const monthFormatter = new Intl.DateTimeFormat("es-AR", { month:"long", year:"numeric" });
+        const dayFormatter = new Intl.DateTimeFormat("es-AR", { day:"numeric", month:"long", year:"numeric" });
+        [...months.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([monthKey, monthSales]) => {
+          const monthTotal = monthSales.reduce((sum,sale)=>sum+Number(sale.amount||0),0);
+          const monthDate = new Date(monthKey+"-01T12:00:00");
+          const monthBox = document.createElement("details");
+          monthBox.className = "direct-sales-month";
+          monthBox.open = monthKey === today.slice(0,7);
+          const monthTitle = document.createElement("summary");
+          monthTitle.className = "direct-sales-month-summary";
+          const monthName = document.createElement("strong");
+          monthName.textContent = monthFormatter.format(monthDate);
+          const monthInfo = document.createElement("span");
+          monthInfo.textContent = money(monthTotal)+" · "+monthSales.length+" venta(s)";
+          monthTitle.append(monthName,monthInfo);
+          monthBox.appendChild(monthTitle);
+
+          const days = new Map();
+          monthSales.forEach(sale => {
+            if (!days.has(sale.sale_date)) days.set(sale.sale_date,[]);
+            days.get(sale.sale_date).push(sale);
           });
-          addInternalNoteControl(row, "sale", sale.id);
-          row.append(title,detail,remove); list.appendChild(row);
+          [...days.entries()].sort((a,b)=>b[0].localeCompare(a[0])).forEach(([dayKey, daySales]) => {
+            const dayTotal = daySales.reduce((sum,sale)=>sum+Number(sale.amount||0),0);
+            const dayBox = document.createElement("details");
+            dayBox.className = "direct-sales-day";
+            const dayTitle = document.createElement("summary");
+            const dayName = document.createElement("strong");
+            dayName.textContent = dayFormatter.format(new Date(dayKey+"T12:00:00"));
+            const dayInfo = document.createElement("span");
+            dayInfo.textContent = money(dayTotal)+" · "+daySales.length+" venta(s)";
+            dayTitle.append(dayName,dayInfo);
+            dayBox.appendChild(dayTitle);
+
+            daySales.forEach(sale => {
+              const row=document.createElement("article"); row.className="order direct-sales-entry";
+              const title=document.createElement("strong"); title.textContent=money(sale.amount)+" · "+sale.payment_method;
+              const detail=document.createElement("p"); detail.textContent=sale.description+(sale.notes?" · "+sale.notes:"");
+              const remove=document.createElement("button"); remove.type="button"; remove.className="reject"; remove.textContent="Eliminar";
+              remove.addEventListener("click",async()=>{
+                if(!confirm("¿Eliminar este registro de venta presencial?")) return;
+                remove.disabled=true;
+                try {
+                  const deletion=await fetch("/api/admin/direct-sales",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:sale.id})});
+                  const deleted=await deletion.json(); if(!deletion.ok) throw new Error(deleted.error||"No se pudo eliminar.");
+                  await loadDirectSales();
+                } catch(error) { alert(error.message); remove.disabled=false; }
+              });
+              addInternalNoteControl(row, "sale", sale.id);
+              row.append(title,detail,remove); dayBox.appendChild(row);
+            });
+            monthBox.appendChild(dayBox);
+          });
+          list.appendChild(monthBox);
         });
       } catch(error) { summary.textContent=error.message; list.textContent="No se pudieron mostrar las ventas presenciales."; }
     }
