@@ -2524,41 +2524,60 @@
             const profitB = b.price !== null && b.cost !== null && b.price !== undefined && b.cost !== undefined ? (Number(b.price)-Number(b.cost))*(soldTotals.get(String(b.name).trim().toLocaleLowerCase("es-AR"))||0) : -Infinity;
             return profitB-profitA;
           });
+          const totalProfit = rankedProducts.reduce((sum, product) => {
+            const price = Number(product.price), cost = Number(product.cost);
+            const hasPrice = product.price !== null && product.price !== undefined && product.price !== "" && Number.isFinite(price);
+            const hasCost = product.cost !== null && product.cost !== undefined && product.cost !== "" && Number.isFinite(cost);
+            const sold = soldTotals.get(String(product.name).trim().toLocaleLowerCase("es-AR")) || 0;
+            return hasPrice && hasCost ? sum + (price-cost)*sold : sum;
+          }, 0);
+          const summaryCard = document.createElement("div");
+          summaryCard.className = "stat-card";
+          summaryCard.style.cssText = "margin:10px 0 14px;border-left:4px solid #b87962";
+          const summaryLabel = document.createElement("span");
+          summaryLabel.textContent = "Ganancia estimada total";
+          const summaryValue = document.createElement("strong");
+          summaryValue.textContent = money(totalProfit);
+          const summaryHint = document.createElement("small");
+          summaryHint.textContent = "Suma de productos incluidos en pedidos entregados";
+          summaryCard.append(summaryLabel, summaryValue, summaryHint);
+          profitabilityList.appendChild(summaryCard);
           const rankingTitle = document.createElement("p");
           rankingTitle.className = "message";
-          rankingTitle.textContent = "Ranking ordenado por ganancia estimada acumulada en pedidos entregados.";
+          rankingTitle.textContent = "Detalle por producto · Ordenado desde el que más ganancia acumuló. Solo cuenta pedidos entregados.";
           profitabilityList.appendChild(rankingTitle);
           rankedProducts.forEach(product => {
             const row = document.createElement("article");
             row.className = "order";
-            row.style.cssText = "padding:10px 12px;margin:8px 0;border-left-width:3px";
+            row.style.cssText = "padding:12px;margin:9px 0;border-left:3px solid #d6a18d";
             const name = document.createElement("strong");
             name.textContent = product.name;
-            name.style.display = "block";
+            name.style.cssText = "display:block;font-size:15px;margin-bottom:8px";
             row.appendChild(name);
             const price = Number(product.price);
+            const cost = Number(product.cost);
             const hasPrice = product.price !== null && product.price !== undefined && product.price !== "" && Number.isFinite(price);
-            const hasCost = product.cost !== null && product.cost !== undefined && product.cost !== "" && Number.isFinite(Number(product.cost));
+            const hasCost = product.cost !== null && product.cost !== undefined && product.cost !== "" && Number.isFinite(cost);
             const sold = soldTotals.get(String(product.name).trim().toLocaleLowerCase("es-AR")) || 0;
             const detail = document.createElement("p");
-            detail.style.cssText = "margin:5px 0 0;font-size:12px";
+            detail.style.cssText = "margin:4px 0;font-size:12px;line-height:1.6";
             if (!hasCost) {
-              detail.textContent = "Precio: " + (hasPrice ? money(price) : "Sin definir") + " · Costo: pendiente de cargar · Vendidos: " + sold;
+              detail.textContent = "Costo pendiente de cargar · Vendidos en pedidos entregados: " + sold;
             } else if (!hasPrice) {
-              detail.textContent = "Costo: " + money(Number(product.cost)) + " · Falta definir el precio de venta · Vendidos: " + sold;
+              detail.textContent = "Costo: " + money(cost) + " · Falta definir el precio de venta · Vendidos: " + sold;
             } else {
-              const cost = Number(product.cost);
-              const unitProfit = price - cost;
-              const margin = price > 0 ? (unitProfit / price) * 100 : null;
-              detail.textContent = "Precio: " + money(price) + " · Costo: " + money(cost) + " · Ganancia por unidad: " + money(unitProfit) + " · Margen: " + (margin === null ? "—" : margin.toFixed(1).replace(".", ",") + "%") + " · Vendidos: " + sold;
-            }
-            row.appendChild(detail);
-            if (hasCost && hasPrice) {
+              const unitProfit = price-cost;
+              const margin = price > 0 ? (unitProfit/price)*100 : null;
+              detail.textContent = "Venta: " + money(price) + " · Costo: " + money(cost) + " · Unidades entregadas: " + sold + " · Margen: " + (margin === null ? "—" : margin.toFixed(1).replace(".",",")+"%");
+              const unit = document.createElement("p");
+              unit.style.cssText = "margin:7px 0 2px;font-size:13px";
+              unit.textContent = "Ganancia por unidad: " + money(unitProfit);
               const total = document.createElement("p");
-              total.style.cssText = "margin:4px 0 0;font-size:12px;font-weight:bold;color:#8d4f3d";
-              total.textContent = "Ganancia estimada en pedidos entregados: " + money((price - Number(product.cost)) * sold);
-              row.appendChild(total);
+              total.style.cssText = "margin:2px 0 0;font-size:14px;font-weight:bold;color:#8d4f3d";
+              total.textContent = "Ganancia acumulada: " + money(unitProfit*sold);
+              row.append(detail, unit, total);
             }
+            if (!hasPrice || !hasCost) row.appendChild(detail);
             profitabilityList.appendChild(row);
           });
         }
