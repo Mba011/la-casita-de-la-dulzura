@@ -39,7 +39,8 @@ export async function onRequestGet({ env }) {
       "SELECT id, name, description, price, image FROM products WHERE active = 1 ORDER BY sort_order, id"
     ).all();
     return Response.json({ success: true, products: result.results });
-  } catch {
-    return Response.json({ error: "No se pudieron cargar los productos." }, { status: 500 });
+  } catch (error) {
+    console.error("GET /api/products:", error);
+    return Response.json({ error: "No se pudieron cargar los productos.", detail: String(error?.message || error) }, { status: 500 });
   }
 }
