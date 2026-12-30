@@ -46,7 +46,6 @@ textarea{min-height:75px} .muted{color:#927a75;font-size:13px}.empty{text-align:
 footer{text-align:center;padding:28px;color:#927a75}
 .whatsapp-float{position:fixed;right:16px;bottom:18px;z-index:20;display:flex;align-items:center;gap:7px;background:#25d366;color:#fff;text-decoration:none;font-size:12px;font-weight:600;padding:9px 13px;border-radius:28px;box-shadow:0 4px 14px #0002}.whatsapp-float svg{width:21px;height:21px}.whatsapp-float:hover{background:#1fbd5b}
 .confirmation{margin-top:22px;padding:20px;background:white;border:2px solid #cf7884;border-radius:18px;text-align:center}.confirmation code{display:block;overflow-wrap:anywhere;font-size:17px;font-weight:bold;background:#fff0f1;padding:12px;border-radius:10px;margin:12px 0}.confirmation img{width:190px;height:190px;object-fit:contain;margin:12px auto;display:block}.confirmation a{color:#a84c5b;overflow-wrap:anywhere}
-.favorite-button{display:block;width:100%;margin-top:8px;background:#fbe5e8!important;color:#a84c5b!important;border:1px solid #e9c0c5!important}.favorite-button.active{background:#a84c5b!important;color:white!important}
  .category-shortcuts{display:flex;gap:8px;overflow-x:auto;padding:3px 1px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.category-shortcuts button{flex:0 0 auto;background:#fff0f2;color:#633b4b;border:1px solid #efd0d0;padding:9px 14px;font-size:13px}.category-shortcuts button.active{background:var(--dark);color:#fff;border-color:var(--dark)}.product-quantity{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:5px;background:#fff7f6;border:1px solid #f0dce3;border-radius:13px}.product-quantity button{width:38px;height:36px;padding:0;margin:0;font-size:20px;line-height:1}.product-quantity button:disabled{opacity:.4}.product-quantity strong{min-width:24px;text-align:center}.product-quantity-label{font-size:12px;color:#927a75;margin-right:auto}.mobile-cart-shortcut .shortcut-count{font-size:12px;opacity:.9;display:block;margin-top:2px}.mobile-cart-shortcut .shortcut-total{white-space:nowrap}.schedule-picker{margin:16px 0;padding:16px;background:#fff9fb;border:1px solid #f2d5df;border-radius:16px}.calendar-box{background:#fff;border:1px solid #f0dce3;border-radius:14px;padding:12px}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;text-transform:capitalize}.calendar-head button{width:36px;height:34px;padding:0;font-size:22px;line-height:1}.calendar-head button:disabled{opacity:.3;cursor:not-allowed}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.calendar-weekdays{font-size:12px;font-weight:bold;color:#987783;margin-bottom:7px}.calendar-day{padding:9px 0;border-radius:10px;background:#fbe5e8;color:var(--dark);min-width:0}.calendar-day:disabled{background:#f5f2f3;color:#c7b9bf;cursor:not-allowed}.calendar-day.selected,.time-slot.selected{background:var(--dark);color:white}.calendar-empty{min-height:36px}.schedule-selected{font-weight:bold;text-align:center;margin:12px 0;color:#a84d70;text-transform:capitalize}.time-title{margin-top:16px}.time-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.time-slot{background:#fbe5e8;color:var(--dark);border:1px solid #f0d1dd;padding:11px 5px;border-radius:11px}.time-slot.selected{border-color:var(--dark)}.schedule-note{line-height:1.5;margin-top:12px}@media(min-width:600px){.time-slots{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* Ajustes de escritorio y adaptación para pantallas angostas */
@@ -82,10 +81,10 @@ input,select,textarea { min-width:0; max-width:100%; }
 <main>
 <section class="intro"><h2>Nuestros productos</h2><p>Elegí tus dulces favoritos y armá tu pedido.</p></section>
 <section class="intro"><p><a href="/seguimiento.html" style="display:inline-block;background:#cf7884;color:white;text-decoration:none;padding:11px 20px;border-radius:22px;font-weight:bold">Consultar mi pedido</a></p></section>
-<section class="panel product-tools" style="margin-bottom:18px"><label for="productView">Mostrar productos</label><select id="productView"><option value="all">Todos los productos</option><option value="favorites">Mis favoritos ❤️</option></select><p class="muted" style="margin-bottom:10px">Guardá tus dulces favoritos tocando el corazón para encontrarlos más rápido la próxima vez.</p><div class="category-shortcuts" id="categoryShortcuts" aria-label="Categorías de productos"></div></section>
+<section class="panel product-tools" style="margin-bottom:18px"><div class="category-shortcuts" id="categoryShortcuts" aria-label="Categorías de productos"></div></section>
 <section class="products" id="products"></section>
 <section class="panel">
-<h2>Tu carrito</h2><button type="button" id="repeatLastOrder" style="width:100%;margin:8px 0 14px" hidden>🔁 Repetir mi último pedido</button><p id="repeatOrderMessage" class="muted" style="text-align:center" hidden></p><div id="cart"><p class="empty">Todavía no agregaste productos.</p></div>
+<h2>Tu carrito</h2><div id="cart"><p class="empty">Todavía no agregaste productos.</p></div>
 <div class="muted" id="deliveryFeeLine" style="text-align:right;margin-top:8px"></div>
 <div style="display:flex;gap:8px;align-items:center;margin:12px 0"><input id="couponCode" placeholder="Código de descuento" maxlength="30" style="flex:1;min-width:0;text-transform:uppercase"><button type="button" id="applyCoupon" style="width:auto;margin:0;padding:11px 15px;white-space:nowrap">Aplicar</button></div>
 <p id="couponMessage" class="muted" style="margin:4px 0;text-align:left"></p>
@@ -207,83 +206,11 @@ function getCouponDiscount(subtotal) {
     : Math.min(subtotal, Number(activeCoupon.value));
 }
 
-const repeatOrderButton = document.getElementById("repeatLastOrder");
-const repeatOrderMessage = document.getElementById("repeatOrderMessage");
-function getSavedLastOrder() {
-  try {
-    const saved = JSON.parse(localStorage.getItem("lcd_last_order_items") || "[]");
-    return Array.isArray(saved) ? saved : [];
-  } catch { return []; }
-}
-function updateRepeatOrderButton() {
-  const saved = getSavedLastOrder();
-  const usable = saved.some(item => products.some(product => product.name === item.name && product.price !== null));
-  repeatOrderButton.hidden = !usable;
-}
-repeatOrderButton.addEventListener("click", () => {
-  const saved = getSavedLastOrder();
-  const restored = {};
-  let missing = [];
-  saved.forEach(item => {
-    const index = products.findIndex(product => product.name === item.name && product.price !== null);
-    const quantity = Number(item.quantity);
-    if (index < 0 || !Number.isInteger(quantity) || quantity < 1) {
-      missing.push(item.name || "Un producto");
-      return;
-    }
-    restored[index] = (restored[index] || 0) + quantity;
-  });
-  if (!Object.keys(restored).length) {
-    repeatOrderMessage.hidden = false;
-    repeatOrderMessage.textContent = "No pudimos recuperar los productos de tu último pedido.";
-    return;
-  }
-  if (Object.keys(cart).length && !confirm("Esto reemplazará los productos que ya tenés en el carrito. ¿Continuar?")) return;
-  Object.keys(cart).forEach(key => delete cart[key]);
-  Object.assign(cart, restored);
-  renderCart();
-  repeatOrderMessage.hidden = false;
-  repeatOrderMessage.textContent = missing.length
-    ? "Recuperamos tu pedido. Algunos productos ya no están disponibles: " + missing.join(", ")
-    : "¡Listo! Recuperamos los productos de tu último pedido. Revisá cantidades y precios antes de confirmar. 💗";
-  document.getElementById("cart").scrollIntoView({ behavior: "smooth", block: "center" });
-});
-updateRepeatOrderButton();
 const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(n);
 const productArea=document.getElementById("products");
-let favoriteProducts = [];
-try {
-  const savedFavorites = JSON.parse(localStorage.getItem("lcd_favorite_products") || "[]");
-  if (Array.isArray(savedFavorites)) favoriteProducts = savedFavorites.filter(name => typeof name === "string");
-} catch { favoriteProducts = []; }
-function saveFavorites() {
-  try { localStorage.setItem("lcd_favorite_products", JSON.stringify(favoriteProducts)); } catch {}
-}
-function getProductCategory(product) {
-  const name = String(product.name || "").toLowerCase();
-  if (name.includes("bizcochuelo")) return "Bizcochuelos";
-  if (name.includes("budín") || name.includes("budin")) return "Budines";
-  if (name.includes("chocotorta") || name.includes("chocooreo")) return "Tortas y postres";
-  return "Otros";
-}
-let activeCategory = "Todos";
-function renderCategoryShortcuts() {
-  const wrap = document.getElementById("categoryShortcuts");
-  const categories = ["Todos", "Bizcochuelos", "Budines", "Tortas y postres", "Otros"];
-  wrap.replaceChildren();
-  categories.forEach(category => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = category;
-    button.className = activeCategory === category ? "active" : "";
-    button.setAttribute("aria-pressed", String(activeCategory === category));
-    button.onclick = () => { activeCategory = category; renderProducts(); };
-    wrap.appendChild(button);
-  });
-}
 function renderProducts() {
   productArea.replaceChildren();
-  const view = document.getElementById("productView").value;
+  const view = "all";
   products.forEach((p,i) => {
     if (view === "favorites" && !favoriteProducts.includes(p.name)) return;
     if (activeCategory !== "Todos" && getProductCategory(p) !== activeCategory) return;
@@ -306,31 +233,18 @@ function renderProducts() {
     } else {
       const unavailable = document.createElement("p"); unavailable.className = "muted"; unavailable.textContent = "Próximamente"; card.appendChild(unavailable);
     }
-    const favorite = document.createElement("button"); favorite.type = "button";
-    favorite.className = "favorite-button" + (favoriteProducts.includes(p.name) ? " active" : "");
-    favorite.textContent = favoriteProducts.includes(p.name) ? "♥ En favoritos" : "♡ Agregar a favoritos";
-    favorite.setAttribute("aria-pressed", String(favoriteProducts.includes(p.name)));
-    favorite.onclick = () => {
-      if (favoriteProducts.includes(p.name)) favoriteProducts = favoriteProducts.filter(name => name !== p.name);
-      else favoriteProducts.push(p.name);
-      saveFavorites(); renderProducts();
-    };
-    card.appendChild(favorite); productArea.appendChild(card);
+    productArea.appendChild(card);
   });
-  if (!productArea.children.length) { const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = view === "favorites" ? "Todavía no guardaste productos favoritos. Tocá el corazón de los que más te gusten. 💗" : "No hay productos en esta categoría."; productArea.appendChild(empty); }
+  if (!productArea.children.length) { const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = "No hay productos en esta categoría."; productArea.appendChild(empty); }
   renderCategoryShortcuts();
 }
-document.getElementById("productView").addEventListener("change", renderProducts);
 async function loadStoreProducts() {
   try {
     const response = await fetch("/api/products");
     const result = await response.json();
     if (!response.ok || !Array.isArray(result.products)) throw new Error("No se pudieron cargar los productos.");
     products = result.products;
-    favoriteProducts = favoriteProducts.filter(name => products.some(product => product.name === name));
-    saveFavorites();
     renderProducts();
-    updateRepeatOrderButton();
   } catch {
     productArea.replaceChildren();
     const error = document.createElement("p");
@@ -549,14 +463,6 @@ document.getElementById("orderForm").onsubmit = async e => {
       throw new Error("El pedido se guardó, pero no recibimos el código de seguimiento. Contactanos antes de volver a enviar el pedido.");
     }
 
-    try {
-      localStorage.setItem("lcd_last_order_items", JSON.stringify(items.map(item => ({
-        name: item.name,
-        quantity: item.quantity
-      }))));
-      updateRepeatOrderButton();
-      repeatOrderMessage.hidden = true;
-    } catch {}
     
     const trackingUrl = new URL("/seguimiento.html?code=" + encodeURIComponent(result.tracking_code), location.origin).href;
     document.getElementById("trackingCode").textContent = result.tracking_code;
