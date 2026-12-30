@@ -269,12 +269,13 @@ async function loadStoreProducts() {
     if (!response.ok || !Array.isArray(result.products)) throw new Error("No se pudieron cargar los productos.");
     products = result.products;
     renderProducts();
-  } catch {
+  } catch (error) {
+    console.error("Error al mostrar los productos:", error);
     productArea.replaceChildren();
-    const error = document.createElement("p");
-    error.className = "empty";
-    error.textContent = "No pudimos cargar los productos. Intentá actualizar la página.";
-    productArea.appendChild(error);
+    const message = document.createElement("p");
+    message.className = "empty";
+    message.textContent = "Error al mostrar los productos: " + (error?.message || "error desconocido");
+    productArea.appendChild(message);
   }
 }
 loadStoreProducts();
