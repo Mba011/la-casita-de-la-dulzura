@@ -216,6 +216,7 @@ async function loadStoreProducts() {
     const result = await response.json();
     if (!response.ok || !Array.isArray(result.products)) throw new Error("No se pudieron cargar los productos.");
     products = result.products;
+    renderProducts();
   } catch {
     productArea.replaceChildren();
     const error = document.createElement("p");
