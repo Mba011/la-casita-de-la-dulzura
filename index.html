@@ -210,9 +210,7 @@ const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",ma
 const productArea=document.getElementById("products");
 function renderProducts() {
   productArea.replaceChildren();
-  const view = "all";
   products.forEach((p,i) => {
-    if (view === "favorites" && !favoriteProducts.includes(p.name)) return;
     if (activeCategory !== "Todos" && getProductCategory(p) !== activeCategory) return;
     const card = document.createElement("article"); card.className = "card";
     if (p.image) { const img = document.createElement("img"); img.src = p.image; img.alt = p.name; img.loading = "lazy"; card.appendChild(img); }
