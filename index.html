@@ -208,6 +208,32 @@ function getCouponDiscount(subtotal) {
 
 const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(n);
 const productArea=document.getElementById("products");
+let activeCategory = "Todos";
+function getProductCategory(product) {
+  const name = String(product.name || "").toLowerCase();
+  if (name.includes("bizcochuelo")) return "Bizcochuelos";
+  if (name.includes("budín") || name.includes("budin")) return "Budines";
+  if (name.includes("chocotorta") || name.includes("chocooreo")) return "Tortas y postres";
+  return "Otros";
+}
+function renderCategoryShortcuts() {
+  const container = document.getElementById("categoryShortcuts");
+  if (!container) return;
+  const categories = ["Todos", "Bizcochuelos", "Budines", "Tortas y postres", "Otros"];
+  container.replaceChildren();
+  categories.forEach(category => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = category;
+    button.classList.toggle("active", activeCategory === category);
+    button.setAttribute("aria-pressed", String(activeCategory === category));
+    button.onclick = () => {
+      activeCategory = category;
+      renderProducts();
+    };
+    container.appendChild(button);
+  });
+}
 function renderProducts() {
   productArea.replaceChildren();
   products.forEach((p,i) => {
